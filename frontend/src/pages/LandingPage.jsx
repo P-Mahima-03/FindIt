@@ -1,0 +1,208 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, ShieldCheck, Search, CheckCircle2, MapPin, Calendar, Image as ImageIcon } from 'lucide-react';
+import { api, resolveImageUrl } from '../api';
+import { useAuth } from '../context/AuthContext';
+import { TypeBadge, StatusBadge } from '../components/StatusBadge';
+
+export default function LandingPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [recent, setRecent] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .getItems({ page: 0, size: 6, sortBy: 'createdAt', sortDir: 'desc' })
+      .then((res) => setRecent(res.content || []))
+      .catch(() => setRecent([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="landing">
+      <header className="landing-header">
+        <Link to="/" className="brand-inline">
+          <div className="brand-mark">F</div>
+          <span className="brand-text-dark">
+            find<span>it</span>
+          </span>
+        </Link>
+        <div className="landing-nav">
+          <a href="#recent">Recent Reports</a>
+          <a href="#how">How it Works</a>
+          {user ? (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/dashboard')}>
+              Open Dashboard <ArrowUpRight size={15} />
+            </button>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-secondary btn-sm">
+                Sign In
+              </Link>
+              <Link to="/register" className="btn btn-primary btn-sm">
+                Create Account
+              </Link>
+            </>
+          )}
+        </div>
+      </header>
+
+      <main className="landing-main">
+        <section className="hero-panel">
+          <div className="hero-copy">
+            <div className="eyebrow">CAMPUS & COMMUNITY RECOVERY</div>
+            <h1>
+              Lost something?
+              <br />
+              <em>Let's bring it back.</em>
+            </h1>
+            <p>
+              FindIt connects people with lost belongings through verified reporting, photo evidence,
+              secure ownership claims, and real-time moderation.
+            </p>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => navigate(user ? '/report' : '/register')}
+              >
+                {user ? 'Post a Report' : 'Get Started Free'} <ArrowUpRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-cream"
+                onClick={() => navigate(user ? '/items' : '/login')}
+              >
+                Browse Listings
+              </button>
+            </div>
+          </div>
+
+          <div className="hero-highlights">
+            <div className="highlight-card">
+              <Search size={18} />
+              <div>
+                <strong>Smart Search & Filters</strong>
+                <span>Filter by category, status, type, and location in seconds.</span>
+              </div>
+            </div>
+            <div className="highlight-card">
+              <ShieldCheck size={18} />
+              <div>
+                <strong>Verified Ownership Claims</strong>
+                <span>Protected with proof review so items reach their true owners.</span>
+              </div>
+            </div>
+            <div className="highlight-card">
+              <CheckCircle2 size={18} />
+              <div>
+                <strong>Live Recovery Tracking</strong>
+                <span>Instant status updates, activity history, and admin oversight.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="recent" className="landing-section">
+          <div className="section-heading-row">
+            <div>
+              <div className="eyebrow">LIVE BOARD</div>
+              <h2>Recent community reports</h2>
+            </div>
+            <Link to={user ? '/items' : '/login'} className="btn btn-secondary btn-sm">
+              View all reports <ArrowUpRight size={15} />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="cards-grid">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="item-card skeleton-card" />
+              ))}
+            </div>
+          ) : recent.length === 0 ? (
+            <div className="empty-state">
+              <p>No reports yet. Sign in to post the first lost or found report.</p>
+            </div>
+          ) : (
+            <div className="cards-grid">
+              {recent.map((item) => {
+                const img = resolveImageUrl(item.imageUrl);
+                return (
+                  <article
+                    key={item.id}
+                    className="item-card"
+                    onClick={() => navigate(user ? `/items?open=${item.id}` : '/login')}
+                  >
+                    {img ? (
+                      <div className="item-card-img">
+                        <img src={img} alt={item.title} />
+                      </div>
+                    ) : (
+                      <div className="item-card-img placeholder">
+                        <ImageIcon size={26} />
+                      </div>
+                    )}
+                    <div className="item-card-body">
+                      <div className="item-card-top">
+                        <div className="badge-row">
+                          <TypeBadge type={item.type} />
+                          <StatusBadge status={item.status} />
+                        </div>
+                        <span className="item-code">#FI-{String(item.id).padStart(4, '0')}</span>
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p>{item.description}</p>
+                      <div className="item-card-meta">
+                        <span>
+                          <MapPin size={13} /> {item.location}
+                        </span>
+                        <span>
+                          <Calendar size={13} /> {item.eventDate}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section id="how" className="landing-steps">
+          <div className="steps-intro">
+            <div className="eyebrow">HOW IT WORKS</div>
+            <h2>Three simple steps to recover what matters.</h2>
+          </div>
+          <div className="step-box">
+            <b>01</b>
+            <h3>Report an item</h3>
+            <p>Post a lost or found item with clear details, category, date, location, and an optional photo.</p>
+          </div>
+          <div className="step-box">
+            <b>02</b>
+            <h3>Verify ownership</h3>
+            <p>Submit unique proof details on matching found items to prevent unauthorized claims.</p>
+          </div>
+          <div className="step-box">
+            <b>03</b>
+            <h3>Reconnect safely</h3>
+            <p>Reporters review and approve claims, automatically updating item recovery status.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <div className="brand-inline">
+          <div className="brand-mark brand-mark-sm">F</div>
+          <span className="brand-text-dark">
+            find<span>it</span>
+          </span>
+        </div>
+        <span>Built for safe, trustworthy item recovery.</span>
+        <span>© {new Date().getFullYear()} FindIt</span>
+      </footer>
+    </div>
+  );
+}

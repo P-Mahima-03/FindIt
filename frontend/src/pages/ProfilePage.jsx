@@ -1,0 +1,238 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Save, Mail, Phone, Building2, Calendar } from 'lucide-react';
+import { api } from '../api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
+
+export default function ProfilePage() {
+  const { user, refreshUser } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState({
+    fullName: user?.fullName || '',
+    phone: user?.phone || '',
+    department: user?.department || '',
+  });
+  const [myItems, setMyItems] = useState([]);
+  const [myClaims, setMyClaims] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([api.getProfile(), api.getMyItems(), api.getMyClaims()])
+      .then(([profile, items, claims]) => {
+        setForm({
+          fullName: profile.fullName || '',
+          phone: profile.phone || '',
+          department: profile.department || '',
+        });
+        setMyItems(items || []);
+        setMyClaims(claims || []);
+      })
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (form.fullName.trim().length < 2) {
+      toast.error('Full name must be at least 2 characters.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.updateProfile({
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        department: form.department.trim(),
+      });
+      await refreshUser();
+      toast.success('Profile updated successfully.');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const initials = (form.fullName || user?.fullName || 'U')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+
+  return (
+    <div className="dashboard-stack">
+      <div className="profile-grid">
+        <div className="panel profile-summary-card">
+          <div className="profile-avatar-lg">{initials}</div>
+          <h3>{user?.fullName}</h3>
+          <div style={{ margin: '6px 0 16px' }}>
+            <RoleBadge role={user?.role} />
+          </div>
+          <div className="profile-meta-list">
+            <div>
+              <Mail size={15} /> <span>{user?.email}</span>
+            </div>
+            <div>
+              <Phone size={15} /> <span>{user?.phone || 'Not provided'}</span>
+            </div>
+            <div>
+              <Building2 size={15} /> <span>{user?.department || 'Not specified'}</span>
+            </div>
+            <div>
+              <Calendar size={15} />{' '}
+              <span>Joined {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>
+            </div>
+          </div>
+
+          <div className="profile-stats-row">
+            <div>
+              <strong>{myItems.length}</strong>
+              <span>Reports</span>
+            </div>
+            <div>
+              <strong>{myClaims.length}</strong>
+              <span>Claims</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="panel panel-padded">
+          <div className="panel-head">
+            <div>
+              <h3>Edit Profile Details</h3>
+              <p className="muted-xs">Update your display name and contact information.</p>
+            </div>
+          </div>
+          <form className="profile-form" onSubmit={handleSave}>
+            <label className="field">
+              <span>Full Name *</span>
+              <input
+                type="text"
+                required
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Email Address (read-only)</span>
+              <input type="email" value={user?.email || ''} disabled />
+            </label>
+            <div className="form-grid-2">
+              <label className="field">
+                <span>Phone Number</span>
+                <input
+                  type="tel"
+                  placeholder="+1 555-0123"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>Department / Unit</span>
+                <input
+                  type="text"
+                  placeholder="Computer Science"
+                  value={form.department}
+                  onChange={(e) => setForm({ ...form, department: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div className="lower-grid">
+        <div className="panel">
+          <div className="panel-head">
+            <h3>Personal Report History</h3>
+            <span className="muted-xs">{myItems.length} total</span>
+          </div>
+          {loading ? (
+            <p className="muted-sm">Loading...</p>
+          ) : myItems.length === 0 ? (
+            <div className="empty-state-sm">No reports submitted yet.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {myItems.map((i) => (
+                    <tr key={i.id} className="row-clickable" onClick={() => navigate(`/items?open=${i.id}`)}>
+                      <td>
+                        <div className="table-title">{i.title}</div>
+                        <div className="muted-xs">{i.category}</div>
+                      </td>
+                      <td>
+                        <TypeBadge type={i.type} />
+                      </td>
+                      <td>
+                        <StatusBadge status={i.status} />
+                      </td>
+                      <td className="muted-xs">{i.eventDate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h3>Claim History</h3>
+            <span className="muted-xs">{myClaims.length} total</span>
+          </div>
+          {loading ? (
+            <p className="muted-sm">Loading...</p>
+          ) : myClaims.length === 0 ? (
+            <div className="empty-state-sm">No claims submitted yet.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {myClaims.map((c) => (
+                    <tr key={c.id}>
+                      <td>
+                        <div className="table-title">{c.itemTitle}</div>
+                        <div className="muted-xs">{c.itemLocation}</div>
+                      </td>
+                      <td>
+                        <StatusBadge status={c.status} />
+                      </td>
+                      <td className="muted-xs">{new Date(c.createdAt).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

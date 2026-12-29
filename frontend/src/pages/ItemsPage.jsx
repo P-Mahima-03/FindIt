@@ -1,0 +1,495 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Search,
+  MapPin,
+  Calendar,
+  Flag,
+  LayoutGrid,
+  List as ListIcon,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  Pencil,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { api, resolveImageUrl } from '../api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { TypeBadge, StatusBadge } from '../components/StatusBadge';
+import ItemModal from '../components/ItemModal';
+import ConfirmModal from '../components/ConfirmModal';
+import ReportForm from '../components/ReportForm';
+
+export default function ItemsPage({ myOnly = false }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('grid');
+
+  // Filters & pagination
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [sort, setSort] = useState('createdAt:desc');
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
+
+  // Modals
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [editingItem, setEditingItem] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  useEffect(() => {
+    api.getCategories().then(setCategories).catch(() => {});
+  }, []);
+
+  const fetchItems = useCallback(async () => {
+    setLoading(true);
+    try {
+      if (myOnly) {
+        let list = await api.getMyItems();
+        if (q.trim()) {
+          const term = q.trim().toLowerCase();
+          list = list.filter(
+            (i) =>
+              i.title.toLowerCase().includes(term) ||
+              i.description.toLowerCase().includes(term) ||
+              i.location.toLowerCase().includes(term)
+          );
+        }
+        if (type) list = list.filter((i) => i.type === type);
+        if (category) list = list.filter((i) => i.category === category);
+        if (status) list = list.filter((i) => i.status === status);
+        setItems(list);
+        setTotalElements(list.length);
+        setTotalPages(1);
+      } else {
+        const [sortBy, sortDir] = sort.split(':');
+        const res = await api.getItems({
+          q: q.trim() || undefined,
+          type: type || undefined,
+          category: category || undefined,
+          status: status || undefined,
+          location: locationFilter.trim() || undefined,
+          dateFrom: dateFrom || undefined,
+          page,
+          size: 9,
+          sortBy,
+          sortDir,
+        });
+        setItems(res.content || []);
+        setTotalPages(Math.max(1, res.totalPages || 1));
+        setTotalElements(res.totalElements || 0);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not load reports.');
+    } finally {
+      setLoading(false);
+    }
+  }, [myOnly, q, type, category, status, locationFilter, dateFrom, sort, page]);
+
+  useEffect(() => {
+    const timer = setTimeout(fetchItems, q ? 260 : 0);
+    return () => clearTimeout(timer);
+  }, [fetchItems]);
+
+  // Open specific item via query param ?open=<id>
+  useEffect(() => {
+    const openId = searchParams.get('open');
+    if (openId) {
+      api
+        .getItem(openId)
+        .then((item) => setSelectedItem(item))
+        .catch(() => {})
+        .finally(() => {
+          searchParams.delete('open');
+          setSearchParams(searchParams, { replace: true });
+        });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const resetFilters = () => {
+    setQ('');
+    setType('');
+    setCategory('');
+    setStatus('');
+    setLocationFilter('');
+    setDateFrom('');
+    setSort('createdAt:desc');
+    setPage(0);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleteLoading(true);
+    try {
+      await api.deleteItem(deletingItem.id);
+      toast.success('Report deleted.');
+      setDeletingItem(null);
+      setSelectedItem(null);
+      fetchItems();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const canManage = (item) =>
+    user && (user.role === 'ADMIN' || item.reporterId === user.id || item.reporterEmail?.toLowerCase() === user.email?.toLowerCase());
+
+  return (
+    <div className="dashboard-stack">
+      <div className="panel filters-panel">
+        <div className="search-input-wrap">
+          <Search size={17} className="search-icon" />
+          <input
+            type="text"
+            placeholder="Search by item title, description, or location..."
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(0);
+            }}
+          />
+        </div>
+
+        <div className="filter-controls">
+          <div className="segmented-tabs">
+            {[
+              ['', 'All'],
+              ['LOST', 'Lost'],
+              ['FOUND', 'Found'],
+            ].map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                className={type === val ? 'is-active' : ''}
+                onClick={() => {
+                  setType(val);
+                  setPage(0);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter by category"
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter by status"
+          >
+            <option value="">All Statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="VERIFIED">Verified</option>
+            <option value="CLAIM_PENDING">Claim Pending</option>
+            <option value="CLAIMED">Claimed</option>
+            <option value="READY_FOR_HANDOVER">Ready for Handover</option>
+            <option value="HANDED_OVER">Handed Over</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+
+          {!myOnly && (
+            <>
+              <input
+                type="text"
+                placeholder="Location..."
+                value={locationFilter}
+                onChange={(e) => {
+                  setLocationFilter(e.target.value);
+                  setPage(0);
+                }}
+                style={{ width: 150 }}
+                aria-label="Filter by location"
+              />
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(0);
+                }}
+                aria-label="Filter from date"
+              />
+            </>
+          )}
+
+          {!myOnly && (
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(0);
+              }}
+              aria-label="Sort reports"
+            >
+              <option value="createdAt:desc">Newest first</option>
+              <option value="createdAt:asc">Oldest first</option>
+              <option value="eventDate:desc">Latest event date</option>
+              <option value="title:asc">Title A–Z</option>
+            </select>
+          )}
+
+          <div className="view-toggle">
+            <button
+              type="button"
+              className={viewMode === 'grid' ? 'is-active' : ''}
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+            >
+              <LayoutGrid size={16} />
+            </button>
+            <button
+              type="button"
+              className={viewMode === 'table' ? 'is-active' : ''}
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+            >
+              <ListIcon size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="results-bar">
+        <span>
+          Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
+        </span>
+        {(q || type || category || status) && (
+          <button type="button" className="btn-link-muted" onClick={resetFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="cards-grid">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="item-card skeleton-card" style={{ height: 280 }} />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="panel empty-state">
+          <h3>No matching reports</h3>
+          <p>Try adjusting your search query or clearing your active filters.</p>
+          {(q || type || category || status) && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
+              Reset Filters
+            </button>
+          )}
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="cards-grid">
+          {items.map((item) => {
+            const img = resolveImageUrl(item.imageUrl);
+            return (
+              <article key={item.id} className="item-card" onClick={() => setSelectedItem(item)}>
+                {img ? (
+                  <div className="item-card-img">
+                    <img src={img} alt={item.title} />
+                  </div>
+                ) : (
+                  <div className="item-card-img placeholder">
+                    <ImageIcon size={28} />
+                  </div>
+                )}
+                <div className="item-card-body">
+                  <div className="item-card-top">
+                    <div className="badge-row">
+                      <TypeBadge type={item.type} />
+                      <StatusBadge status={item.status} />
+                      {item.flagged && (
+                        <span className="badge badge-flagged">
+                          <Flag size={11} />
+                        </span>
+                      )}
+                    </div>
+                    <span className="item-code">#FI-{String(item.id).padStart(4, '0')}</span>
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <div className="item-card-meta">
+                    <span>
+                      <MapPin size={13} /> {item.location}
+                    </span>
+                    <span>
+                      <Calendar size={13} /> {item.eventDate}
+                    </span>
+                  </div>
+                  <div className="item-card-foot">
+                    <span className="category-chip">{item.category}</span>
+                    {item.pendingClaimCount > 0 && canManage(item) ? (
+                      <span className="claim-pill">{item.pendingClaimCount} pending claim{item.pendingClaimCount > 1 ? 's' : ''}</span>
+                    ) : (
+                      <span className="card-cta">
+                        {item.type === 'FOUND' && item.status === 'OPEN' && !canManage(item)
+                          ? 'Claim item →'
+                          : 'View details →'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="panel">
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Report</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Location</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className="row-clickable" onClick={() => setSelectedItem(item)}>
+                    <td>
+                      <div className="table-title">{item.title}</div>
+                      <div className="muted-xs">#FI-{String(item.id).padStart(4, '0')} · {item.reporterName}</div>
+                    </td>
+                    <td>
+                      <TypeBadge type={item.type} />
+                    </td>
+                    <td>{item.category}</td>
+                    <td>{item.location}</td>
+                    <td className="muted-xs">{item.eventDate}</td>
+                    <td>
+                      <StatusBadge status={item.status} />
+                    </td>
+                    <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                      {canManage(item) && (
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            title="Edit report"
+                            onClick={() => setEditingItem(item)}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn-danger"
+                            title="Delete report"
+                            onClick={() => setDeletingItem(item)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!myOnly && totalPages > 1 && (
+        <div className="pagination">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page === 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            <ChevronLeft size={16} /> Previous
+          </button>
+          <span className="pagination-info">
+            Page <strong>{page + 1}</strong> of <strong>{totalPages}</strong>
+          </span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page + 1 >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+
+      <ItemModal
+        item={selectedItem}
+        open={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        onEdit={(item) => {
+          setSelectedItem(null);
+          setEditingItem(item);
+        }}
+        onDelete={(item) => setDeletingItem(item)}
+        onUpdated={fetchItems}
+      />
+
+      {editingItem && (
+        <div className="modal-overlay" onClick={() => setEditingItem(null)}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="modal-close" onClick={() => setEditingItem(null)}>
+              <X size={20} />
+            </button>
+            <h2 className="modal-heading">Edit Report</h2>
+            <ReportForm
+              initialItem={editingItem}
+              onSaved={() => {
+                setEditingItem(null);
+                fetchItems();
+              }}
+              onCancel={() => setEditingItem(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(deletingItem)}
+        title="Delete report?"
+        message={`This will permanently remove "${deletingItem?.title}" and any associated claims.`}
+        confirmLabel="Delete Report"
+        danger
+        loading={deleteLoading}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeletingItem(null)}
+      />
+    </div>
+  );
+}

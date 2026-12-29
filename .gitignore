@@ -1,0 +1,26 @@
+backend/target/
+backend/data/
+frontend/node_modules/
+frontend/dist/
+.env
+
+# Environment files
+**/.env
+**/.env.*
+
+# Build output
+**/target/
+**/dist/
+**/node_modules/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# Local databases
+*.mv.db
+*.trace.db

@@ -1,0 +1,73 @@
+# FindIt – Lost & Found Management Platform
+
+A modern, full-stack Lost & Found platform built with **Java 21, Spring Boot 3.4, Spring Security + JWT, Spring Data JPA, React 18, and Vite**.
+
+## Key Features
+- **Authentication & Authorization**: Secure Sign In & Sign Up with **BCrypt** password hashing, **JWT** stateless authentication, role-based access control (`USER`, `ADMIN`), logout, and protected routes.
+- **Professional Dashboard**: Live KPI metrics (total reports, lost items, found items, recovered items, pending claims), interactive **Recharts** visualizations (7-day Lost vs Found bar chart, category breakdown donut chart), user report summary, and live activity feed.
+- **Lost & Found Management**: Create, edit, and delete reports; upload and preview item photos (stored under `./uploads/`, max 5MB, validated image types); search, filter by type/category/status, sort, paginate, and toggle grid/table views.
+- **Claim Management**: Submit claims on found items with required ownership proof; prevent duplicate, self, or unauthorized claims; approve/reject claims with review notes and automatic item status updates (`CLAIM_PENDING` → `CLAIMED` / `OPEN`).
+- **User Profile**: View and update display name, phone, and department; inspect personal report and claim histories.
+- **Admin Console**: Platform statistics & recovery rate, manage users (change role, enable/disable), moderate all reports & flagged suspicious listings, monitor claims, and inspect the audit activity log.
+- **Design System**: Forest green, cream, and white SaaS interface with responsive sidebar navigation, loading skeletons, empty states, confirmation modals, and toast notifications.
+
+## Demo Accounts (Seeded Automatically)
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@findit.app` | `Admin@123` |
+| **Member** | `student@example.com` | `Student@123` |
+| **Member** | `desk@example.com` | `Campus@123` |
+| **Member** | `maya@findit.app` | `Maya@123` |
+
+## Project Structure
+- `backend/` — Spring Boot API (`model`, `repo`, `dto`, `exception`, `security`, `service`, `web`, `config`)
+- `frontend/` — React + Vite application (`api.js`, `context/`, `components/`, `pages/`, `style.css`)
+
+## Running Locally
+
+### 1. Start the Backend (H2 database by default)
+```powershell
+cd backend
+mvn spring-boot:run
+```
+Backend API: `http://localhost:8080`
+H2 Console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/findit`, user: `sa`, blank password)
+
+### 2. Start the Frontend
+In a separate terminal:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Frontend App: `http://localhost:5173`
+
+### 3. Run Tests & Production Build
+```powershell
+# Backend integration tests (uses in-memory H2 profile)
+mvn -f backend/pom.xml test
+
+# Frontend production build
+npm run --prefix frontend build
+```
+
+## Optional MySQL Configuration
+Create a MySQL database named `findit`, then start the backend with:
+```powershell
+$env:SPRING_PROFILES_ACTIVE="mysql"
+$env:DB_URL="jdbc:mysql://localhost:3306/findit?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+$env:DB_USER="root"
+$env:DB_PASSWORD="yourpassword"
+mvn spring-boot:run
+```
+
+> Override `JWT_SECRET` and `CORS_ALLOWED_ORIGINS` via environment variables before deploying to production.
+
+## API Overview
+- **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- **Profile**: `GET /api/users/me`, `PUT /api/users/me`
+- **Dashboard**: `GET /api/dashboard/stats`
+- **Items**: `GET /api/items` (paged/filtered/sorted), `GET /api/items/categories`, `GET /api/items/my`, `GET /api/items/{id}`, `POST /api/items`, `PUT /api/items/{id}`, `DELETE /api/items/{id}`, `POST /api/items/{id}/image`, `POST /api/items/{id}/flag`
+- **Claims**: `POST /api/items/{itemId}/claims`, `GET /api/claims/my`, `GET /api/claims/incoming`, `GET /api/items/{itemId}/claims`, `PATCH /api/claims/{id}/review`
+- **Admin (`ROLE_ADMIN`)**: `GET /api/admin/stats`, `GET /api/admin/users`, `PATCH /api/admin/users/{id}/role`, `PATCH /api/admin/users/{id}/status`, `GET /api/admin/items`, `POST /api/admin/items/{id}/unflag`, `DELETE /api/admin/items/{id}`, `GET /api/admin/claims`, `GET /api/admin/activity`
+- **Files**: `GET /api/files/{filename}`
