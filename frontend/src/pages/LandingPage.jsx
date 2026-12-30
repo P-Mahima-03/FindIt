@@ -51,7 +51,7 @@ export default function LandingPage() {
       <main className="landing-main">
         <section className="hero-panel">
           <div className="hero-copy">
-            <div className="eyebrow">CAMPUS & COMMUNITY RECOVERY</div>
+            <div className="eyebrow">CAMPUS & COMMUNITY LOST & FOUND</div>
             <h1>
               Lost something?
               <br />
