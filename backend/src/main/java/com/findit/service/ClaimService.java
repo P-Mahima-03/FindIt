@@ -191,6 +191,9 @@ public class ClaimService {
             throw ApiException.forbidden("You are not authorized to dispute this claim.");
         }
 
+        if (req.reason() == null || req.reason().trim().length() < 5 || req.reason().trim().length() > 500) {
+            throw ApiException.badRequest("Provide between 5 and 500 characters of dispute reason.");
+        }
         claim.setDisputed(true);
         claim.setDisputeReason(req.reason().trim());
         claim.setDisputedAt(LocalDateTime.now());
