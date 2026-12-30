@@ -123,7 +123,7 @@ export default function LandingPage() {
             </div>
           ) : recent.length === 0 ? (
             <div className="empty-state">
-              <p>No reports yet. Sign in to post the first lost or found report.</p>
+              <p>No community reports are available yet. Sign in to share the first lost or found item.</p>
             </div>
           ) : (
             <div className="cards-grid">
