@@ -30,7 +30,7 @@ export default function LandingPage() {
         </Link>
         <div className="landing-nav">
           <a href="#recent">Community Reports</a>
-          <a href="#how">How it Works</a>
+          <a href="#how">Recovery Guide</a>
           {user ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/dashboard')}>
               Open Dashboard <ArrowUpRight size={15} />
