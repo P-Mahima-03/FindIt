@@ -103,3 +103,12 @@ mvn -B -f backend/pom.xml test
 ```
 
 GitHub Actions runs frontend and backend checks on pushes and pull requests.
+
+## Update 02 workflows
+
+- Potential Matches suggests recent opposite-type reports in the same category using transparent title, location and date signals. Suggestions are not proof of identity or ownership; comparison is limited to the latest 100 candidates.
+- Notifications includes a paginated history, page-local search, unread filtering, and a server-scoped mark-all-read action.
+- Browse reports supports start/end dates and CSV export of the displayed results. Personal report history can also be exported.
+- Claims, staff queues, moderator reports, and administrative users/reports have additional search and filter controls.
+
+Apply Update 01 before Update 02. The Java and frontend workflows in GitHub Actions run the full dependency-backed suites.

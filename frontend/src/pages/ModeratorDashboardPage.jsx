@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   ResponsiveContainer,
   PieChart,
@@ -46,7 +46,9 @@ export default function ModeratorDashboardPage() {
   const [disputeNote, setDisputeNote] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const loadVersion=useRef(0);
   const loadAll = async (filterOverride) => {
+    const version=++loadVersion.current;
     setLoading(true);
     const activeFilter = filterOverride ?? filter;
     try {
@@ -58,6 +60,7 @@ export default function ModeratorDashboardPage() {
         api.getModeratorUsers(),
         api.getModeratorActivity(),
       ]);
+      if(version!==loadVersion.current)return;
       setStats(s);
       setItems(it || []);
       setDuplicates(dup || []);
@@ -65,14 +68,15 @@ export default function ModeratorDashboardPage() {
       setUsers(usr || []);
       setHistory(hist || []);
     } catch (err) {
-      toast.error(err.message || 'Failed to load moderation desk.');
+      if(version===loadVersion.current)toast.error(err.message || 'Failed to load moderation desk.');
     } finally {
-      setLoading(false);
+      if(version===loadVersion.current)setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
+    return()=>{loadVersion.current++;};
   }, [filter]);
 
   const submitModeration = async (e) => {

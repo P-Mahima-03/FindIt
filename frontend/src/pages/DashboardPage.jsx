@@ -47,14 +47,13 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [revision,setRevision]=useState(0);
 
   useEffect(() => {
-    api
-      .getDashboardStats()
-      .then(setStats)
-      .catch((err) => toast.error(err.message || 'Failed to load dashboard.'))
-      .finally(() => setLoading(false));
-  }, []);
+    let live=true;setLoading(true);
+    api.getDashboardStats().then(value=>{if(live)setStats(value);}).catch(err=>{if(live)toast.error(err.message||'Failed to load dashboard.');}).finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  }, [revision]);
 
   if (loading) {
     return (
@@ -76,6 +75,7 @@ export default function DashboardPage() {
     return (
       <div className="empty-state">
         <p>Could not load dashboard metrics. Please ensure the backend server is running.</p>
+        <button className="btn btn-primary" onClick={()=>setRevision(n=>n+1)}>Retry dashboard</button>
       </div>
     );
   }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -53,7 +53,9 @@ export default function StaffDashboardPage() {
   });
   const [saving, setSaving] = useState(false);
 
+  const loadVersion=useRef(0);
   const loadAll = async (filterOverride) => {
+    const version=++loadVersion.current;
     setLoading(true);
     const activeFilter = filterOverride ?? itemFilter;
     try {
@@ -64,20 +66,22 @@ export default function StaffDashboardPage() {
         api.getStaffHandovers(),
         api.getStaffActivity(),
       ]);
+      if(version!==loadVersion.current)return;
       setStats(s);
       setItems(it || []);
       setClaims(cl || []);
       setHandovers(ho || []);
       setActivity(act || []);
     } catch (err) {
-      toast.error(err.message || 'Failed to load staff dashboard.');
+      if(version===loadVersion.current)toast.error(err.message || 'Failed to load staff dashboard.');
     } finally {
-      setLoading(false);
+      if(version===loadVersion.current)setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
+    return()=>{loadVersion.current++;};
   }, [itemFilter]);
 
   const handleVerify = async (e) => {
