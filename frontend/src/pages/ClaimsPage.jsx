@@ -50,7 +50,8 @@ export default function ClaimsPage() {
 
   const submitReview = async (e) => {
     e.preventDefault();
-    if (!reviewTarget) return;
+    if (!reviewTarget || submitting) return;
+    if(reviewNote.trim().length>500){toast.error('Review note must be 500 characters or fewer.');return;}
     setSubmitting(true);
     try {
       await api.reviewClaim(reviewTarget.claim.id, reviewTarget.status, reviewNote.trim());
@@ -70,8 +71,9 @@ export default function ClaimsPage() {
 
   const submitDispute = async (e) => {
     e.preventDefault();
-    if (!disputeTarget || disputeReason.trim().length < 5) {
-      toast.error('Please provide a dispute reason (at least 5 characters).');
+    if(submitting)return;
+    if (!disputeTarget || disputeReason.trim().length < 5 || disputeReason.trim().length>500) {
+      toast.error('Please provide a dispute reason between 5 and 500 characters.');
       return;
     }
     setSubmitting(true);
@@ -219,6 +221,7 @@ export default function ClaimsPage() {
               <span>Review note (optional)</span>
               <textarea
                 rows={3}
+                maxLength={500}
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="Add a note for the claimant..."
@@ -260,6 +263,7 @@ export default function ClaimsPage() {
                 rows={3}
                 required
                 minLength={5}
+                maxLength={500}
                 value={disputeReason}
                 onChange={(e) => setDisputeReason(e.target.value)}
                 placeholder="Explain why a moderator should review this claim..."
