@@ -112,3 +112,12 @@ GitHub Actions runs frontend and backend checks on pushes and pull requests.
 - Claims, staff queues, moderator reports, and administrative users/reports have additional search and filter controls.
 
 Apply Update 01 before Update 02. The Java and frontend workflows in GitHub Actions run the full dependency-backed suites.
+
+### Recovery and role workflow checks
+
+- Sign in as a student, create an unpublished report draft, reload, restore it, and publish. The browser-local text draft should disappear after a successful save.
+- Save a browse filter preset, reload, apply it, and delete it. Open a copied report link while signed in.
+- Open Recovery, Matches, Saved Reports and Notifications. Check empty lists, filters, refresh behavior and direct report links.
+- As staff, validate handover inputs, reject duplicate submissions and export a handover summary. The export excludes recipient emails and student ID values.
+- As moderator, review a report or resolve a dispute, refresh the queue and export the visible report summary.
+- Run `npm --prefix frontend run check` and `npm --prefix frontend test`. With frontend dependencies installed, run `npm --prefix frontend run build`. With Maven installed, run `mvn -f backend/pom.xml test` before deployment.

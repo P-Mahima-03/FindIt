@@ -2,7 +2,7 @@ const eligible=new Set(['OPEN','VERIFIED','CLAIM_PENDING']);
 const words=value=>new Set(String(value??'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2));
 const overlap=(a,b)=>[...a].filter(w=>b.has(w)).length;
 export function scoreMatch(source,candidate){
- if(!source||!candidate||String(source.id)===String(candidate.id)||source.type===candidate.type||!eligible.has(candidate.status))return null;
+ if(!source||!candidate||String(source.id)===String(candidate.id)||!['LOST','FOUND'].includes(source.type)||!['LOST','FOUND'].includes(candidate.type)||source.type===candidate.type||!eligible.has(candidate.status))return null;
  let score=0;const reasons=[];
  if(source.category&&source.category===candidate.category){score+=3;reasons.push('Same category');}
  const title=overlap(words(source.title),words(candidate.title));
