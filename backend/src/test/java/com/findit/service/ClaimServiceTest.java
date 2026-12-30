@@ -82,6 +82,16 @@ class ClaimServiceTest {
     }
 
     @Test
+    void rejectsClaimForReservedItem() {
+        User claimant = user("Claimant", "claimant@test.com", Role.STUDENT, 2L);
+        Item item = foundItem(user("Reporter", "reporter@test.com", Role.STUDENT, 1L));
+        item.setStatus(ItemStatus.READY_FOR_HANDOVER);
+        when(itemService.findItem(10L)).thenReturn(item);
+        assertThrows(ApiException.class, () -> service.submitClaim(10L, new ClaimRequest("Detailed proof of ownership"), claimant));
+        verifyNoInteractions(claims);
+    }
+
+    @Test
     void submitClaimRejectsLostItem() {
         User claimant = user("Claimant", "claimant@test.com", Role.STUDENT, 2L);
         Item item = new Item();

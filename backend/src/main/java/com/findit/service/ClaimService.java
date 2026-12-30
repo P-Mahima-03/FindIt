@@ -47,7 +47,8 @@ public class ClaimService {
             throw ApiException.badRequest("Claims can only be submitted for found items.");
         }
         if (item.getStatus() == ItemStatus.CLAIMED || item.getStatus() == ItemStatus.HANDED_OVER
-                || item.getStatus() == ItemStatus.CLOSED || item.getStatus() == ItemStatus.RESTRICTED) {
+                || item.getStatus() == ItemStatus.CLOSED || item.getStatus() == ItemStatus.RESTRICTED
+                || item.getStatus() == ItemStatus.READY_FOR_HANDOVER) {
             throw ApiException.conflict("This item is not available for claims.");
         }
         if (itemService.isOwner(item, claimant)) {
