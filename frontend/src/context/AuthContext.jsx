@@ -36,8 +36,9 @@ export function AuthProvider({ children }) {
   }, [loadUser]);
 
   const login = async (email, password) => {
+    const request=++generation.current;
     const res = await api.login({ email, password });
-    generation.current++;
+    if(request!==generation.current)throw new Error('Sign-in request superseded. Try again.');
     if(!setToken(res.token))throw new Error('Browser storage is unavailable. Enable storage and try again.');
     setUser(res.user);
     setLoading(false);
@@ -45,8 +46,9 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (payload) => {
+    const request=++generation.current;
     const res = await api.register(payload);
-    generation.current++;
+    if(request!==generation.current)throw new Error('Account request superseded. Sign in again.');
     if(!setToken(res.token))throw new Error('Account created, but browser storage is unavailable. Enable storage and sign in.');
     setUser(res.user);
     setLoading(false);
