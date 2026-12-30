@@ -33,7 +33,7 @@ export default function LandingPage() {
           <a href="#how">Recovery Guide</a>
           {user ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/dashboard')}>
-              Open Dashboard <ArrowUpRight size={15} />
+              Go to Dashboard <ArrowUpRight size={15} />
             </button>
           ) : (
             <>
