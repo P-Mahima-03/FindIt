@@ -69,12 +69,6 @@ public class NotificationService {
 
     @Transactional
     public void markAllRead(User user) {
-        List<Notification> list = repo.findTop20ByUserIdOrderByCreatedAtDesc(user.getId());
-        for (Notification n : list) {
-            if (!n.isRead()) {
-                n.setRead(true);
-                repo.save(n);
-            }
-        }
+        repo.markAllUnreadAsRead(user.getId());
     }
 }
