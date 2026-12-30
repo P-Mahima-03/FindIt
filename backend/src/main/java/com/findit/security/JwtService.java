@@ -45,7 +45,8 @@ public class JwtService {
     public boolean isValid(String token) {
         try {
             Claims claims = parseClaims(token);
-            return claims.getExpiration().after(new Date());
+            return claims.getExpiration() != null && claims.getExpiration().after(new Date())
+                    && claims.getSubject() != null && !claims.getSubject().isBlank();
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
