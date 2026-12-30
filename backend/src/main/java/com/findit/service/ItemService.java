@@ -89,8 +89,8 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.equal(r.get("flagged"), flagged));
         }
         if (location != null && !location.isBlank()) {
-            String locPattern = "%" + location.trim().toLowerCase(Locale.ROOT) + "%";
-            spec = spec.and((r, qy, cb) -> cb.like(cb.lower(r.get("location")), locPattern));
+            String locPattern = containsPattern(location);
+            spec = spec.and((r, qy, cb) -> cb.like(cb.lower(r.get("location")), locPattern, '!'));
         }
         if (dateFrom != null) {
             spec = spec.and((r, qy, cb) -> cb.greaterThanOrEqualTo(r.get("eventDate"), dateFrom));
@@ -99,12 +99,12 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.lessThanOrEqualTo(r.get("eventDate"), dateTo));
         }
         if (q != null && !q.isBlank()) {
-            String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+            String pattern = containsPattern(q);
             spec = spec.and((r, qy, cb) -> cb.or(
-                    cb.like(cb.lower(r.get("title")), pattern),
-                    cb.like(cb.lower(r.get("description")), pattern),
-                    cb.like(cb.lower(r.get("location")), pattern),
-                    cb.like(cb.lower(r.get("category")), pattern)
+                    cb.like(cb.lower(r.get("title")), pattern, '!'),
+                    cb.like(cb.lower(r.get("description")), pattern, '!'),
+                    cb.like(cb.lower(r.get("location")), pattern, '!'),
+                    cb.like(cb.lower(r.get("category")), pattern, '!')
             ));
         }
 
@@ -126,6 +126,10 @@ public class ItemService {
                 result.isFirst(),
                 result.isLast()
         );
+    }
+
+    static String containsPattern(String value) {
+        return "%" + value.trim().toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     public List<ItemDto> listMyItems(User user) {
