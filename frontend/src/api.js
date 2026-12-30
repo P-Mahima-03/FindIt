@@ -1,3 +1,4 @@
+import {readToken,writeToken} from './lib/session-storage.js';
 import {decodeResponse} from './lib/api-response.js';
 import {requestHeaders} from './lib/api-headers.js';
 import {buildQuery} from './lib/query.js';
@@ -5,16 +6,8 @@ import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
 const API_ORIGIN = normalizeOrigin(import.meta.env?.VITE_API_ORIGIN);
 export const API_BASE = `${API_ORIGIN}/api`;
 
-const TOKEN_KEY = 'findit_token';
-
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
-}
+export function getToken(){return readToken(globalThis.localStorage);}
+export function setToken(token){return writeToken(globalThis.localStorage,token);}
 
 export function resolveImageUrl(imageUrl) {
   return resolveImage(API_ORIGIN, imageUrl);
