@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -78,7 +79,7 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.equal(r.get("type"), type));
         }
         if (category != null && !category.isBlank()) {
-            String catLower = category.trim().toLowerCase();
+            String catLower = category.trim().toLowerCase(Locale.ROOT);
             spec = spec.and((r, qy, cb) -> cb.equal(cb.lower(r.get("category")), catLower));
         }
         if (status != null) {
@@ -88,7 +89,7 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.equal(r.get("flagged"), flagged));
         }
         if (location != null && !location.isBlank()) {
-            String locPattern = "%" + location.trim().toLowerCase() + "%";
+            String locPattern = "%" + location.trim().toLowerCase(Locale.ROOT) + "%";
             spec = spec.and((r, qy, cb) -> cb.like(cb.lower(r.get("location")), locPattern));
         }
         if (dateFrom != null) {
@@ -98,7 +99,7 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.lessThanOrEqualTo(r.get("eventDate"), dateTo));
         }
         if (q != null && !q.isBlank()) {
-            String pattern = "%" + q.trim().toLowerCase() + "%";
+            String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
             spec = spec.and((r, qy, cb) -> cb.or(
                     cb.like(cb.lower(r.get("title")), pattern),
                     cb.like(cb.lower(r.get("description")), pattern),
