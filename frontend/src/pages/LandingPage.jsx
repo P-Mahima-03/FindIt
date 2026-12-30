@@ -201,7 +201,7 @@ export default function LandingPage() {
           </span>
         </div>
         <span>Helping communities reconnect people with their lost belongings.</span>
-        <span>© {new Date().getFullYear()} FindIt</span>
+        <span>© {new Date().getFullYear()} FindIt. All rights reserved.</span>
       </footer>
     </div>
   );
