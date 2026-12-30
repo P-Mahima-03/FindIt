@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
@@ -286,6 +287,7 @@ export default function ItemsPage({ myOnly = false }) {
       </div>
 
       <div className="results-bar">
+        <button type="button" className="btn btn-secondary btn-sm" disabled={loading||!!loadError||!items.length} onClick={()=>downloadCsv('findit-reports.csv',['ID','Title','Type','Category','Location','Event date','Status'],items.map(i=>[i.id,i.title,i.type,i.category,i.location,i.eventDate,i.status]))}>Export current results</button>
         <span>
           Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
         </span>
