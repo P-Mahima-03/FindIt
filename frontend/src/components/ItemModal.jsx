@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {readSaved,toggleSaved} from '../lib/saved-reports.js';
 import {
   X,
   MapPin,
@@ -22,6 +23,9 @@ import { TypeBadge, StatusBadge } from './StatusBadge';
 export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpdated }) {
   const { user } = useAuth();
   const toast = useToast();
+  const [savedIds,setSavedIds]=useState([]);
+  useEffect(()=>{setSavedIds(user?readSaved(localStorage,user.id):[]);},[user?.id,open,item?.id]);
+  const saveReport=()=>{try{setSavedIds(toggleSaved(localStorage,user.id,item.id));}catch{toast.error('Unable to update saved reports.');}};
   const [proof, setProof] = useState('');
   const [claimLoading, setClaimLoading] = useState(false);
   const [showFlagForm, setShowFlagForm] = useState(false);
@@ -123,7 +127,8 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+      <div className="modal modal-lg" role="dialog" aria-modal="true" aria-label="Report details" onClick={(e) => e.stopPropagation()}>
+        {user && <button type="button" className="btn btn-secondary btn-sm" aria-pressed={savedIds.includes(Number(item.id))} onClick={saveReport}>{savedIds.includes(Number(item.id))?"Remove from saved":"Save report"}</button>}
         <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
           <X size={20} />
         </button>
