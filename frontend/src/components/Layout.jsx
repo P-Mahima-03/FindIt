@@ -27,6 +27,7 @@ const PAGE_TITLES = {
   '/moderator': { title: 'Moderation Center', subtitle: 'Review flagged reports, duplicates, and disputed claims' },
   '/admin': { title: 'Admin Console', subtitle: 'Platform analytics, user roles, categories, and audit logs' },
   '/items': { title: 'Browse Reports', subtitle: 'Search and filter lost & found listings' },
+  '/notifications': {title:'Notifications',subtitle:'Review your complete notification history'},
   '/matches': {title:'Potential Matches',subtitle:'Compare reports with possible lost and found matches'},
   '/saved': {title:'Saved Reports',subtitle:'Review your shortlisted lost and found reports'},
   '/my-reports': { title: 'My Reports', subtitle: 'Manage items you have reported' },
@@ -77,6 +78,9 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     if (user) loadNotifications();
+    const refresh=()=>loadNotifications();
+    window.addEventListener('findit-notifications-updated',refresh);
+    return()=>window.removeEventListener('findit-notifications-updated',refresh);
   }, [user, location.pathname]);
 
   const handleMarkRead = async (id) => {
@@ -141,6 +145,7 @@ export default function Layout({ children }) {
     );
   }
 
+  navItems.push({to:'/notifications',label:'Notifications',icon:Bell});
   navItems.push({to:'/matches',label:'Potential Matches',icon:Compass});
   navItems.push({to:'/saved',label:'Saved Reports',icon:FileText});
   return (
@@ -222,7 +227,7 @@ export default function Layout({ children }) {
                 setNotifOpen((v) => !v);
                 if (!notifOpen) loadNotifications();
               }}
-              aria-label="Notifications"
+              aria-label="Notifications" aria-expanded={notifOpen}
             >
               <Bell size={18} />
               {unreadCount > 0 && <span className="notif-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>}
@@ -232,6 +237,7 @@ export default function Layout({ children }) {
               <div className="notif-popover">
                 <div className="notif-head">
                   <strong>Notifications</strong>
+                  <button className="btn-link-muted" onClick={()=>{setNotifOpen(false);navigate('/notifications');}}>View all</button>
                   {unreadCount > 0 && (
                     <button type="button" className="btn-link-muted" onClick={handleMarkAllRead}>
                       <CheckCheck size={14} /> Mark all read
@@ -247,7 +253,7 @@ export default function Layout({ children }) {
                         key={n.id}
                         type="button"
                         className={`notif-item ${n.read ? '' : 'is-unread'}`}
-                        onClick={() => handleMarkRead(n.id)}
+                        onClick={() => {if(!n.read)handleMarkRead(n.id);}}
                       >
                         <div className="notif-title">{n.title}</div>
                         <div className="notif-msg">{n.message}</div>
