@@ -13,3 +13,8 @@ export function toggleSaved(storage,userId,id){
  storage.setItem(key(userId),JSON.stringify(next));
  return next;
 }
+
+export function removeSaved(storage,userId,id){
+ const next=readSaved(storage,userId).filter(n=>n!==Number(id));
+ storage.setItem(key(userId),JSON.stringify(next));return next;
+}

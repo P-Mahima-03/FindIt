@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {api} from '../api';
 import {useAuth} from '../context/AuthContext';
-import {readSaved,toggleSaved} from '../lib/saved-reports.js';
+import {readSaved,removeSaved} from '../lib/saved-reports.js';
 import {TypeBadge,StatusBadge} from '../components/StatusBadge';
 export default function SavedReportsPage(){
  const {user}=useAuth();
@@ -19,7 +19,7 @@ export default function SavedReportsPage(){
    }).catch(()=>{if(active)setError('Could not load saved reports.');}).finally(()=>{if(active)setLoading(false);});
    return()=>{active=false;};
  },[ids,revision]);
- const remove=id=>{try{setIds(toggleSaved(localStorage,user.id,id));}catch{setError('Unable to remove saved report.');}};
+ const remove=id=>{try{setIds(removeSaved(localStorage,user.id,id));}catch{setError('Unable to remove saved report.');}};
  return <div className="dashboard-stack"><div className="panel panel-padded">
    <div className="panel-head"><div><h3>Saved reports</h3><p className="muted-xs">Shortlist up to 100 reports on this browser.</p></div><button className="btn btn-secondary btn-sm" onClick={()=>setRevision(n=>n+1)} disabled={loading}>Refresh</button></div>
    {error&&<p role="alert">{error}</p>}
