@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import {filterPersonalReports,hasFilters} from '../lib/listing-filters.js';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -30,6 +31,7 @@ export default function ItemsPage({ myOnly = false }) {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [viewMode, setViewMode] = useState('grid');
 
   // Filters & pagination
@@ -54,23 +56,16 @@ export default function ItemsPage({ myOnly = false }) {
     api.getCategories().then(setCategories).catch(() => {});
   }, []);
 
+  const requestVersion = useRef(0);
   const fetchItems = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
+    setLoadError('');
     try {
       if (myOnly) {
         let list = await api.getMyItems();
-        if (q.trim()) {
-          const term = q.trim().toLowerCase();
-          list = list.filter(
-            (i) =>
-              i.title.toLowerCase().includes(term) ||
-              i.description.toLowerCase().includes(term) ||
-              i.location.toLowerCase().includes(term)
-          );
-        }
-        if (type) list = list.filter((i) => i.type === type);
-        if (category) list = list.filter((i) => i.category === category);
-        if (status) list = list.filter((i) => i.status === status);
+        list = filterPersonalReports(list, {q,type,category,status});
+        if (version !== requestVersion.current) return;
         setItems(list);
         setTotalElements(list.length);
         setTotalPages(1);
@@ -88,20 +83,23 @@ export default function ItemsPage({ myOnly = false }) {
           sortBy,
           sortDir,
         });
+        if (version !== requestVersion.current) return;
         setItems(res.content || []);
-        setTotalPages(Math.max(1, res.totalPages || 1));
+        const lastPage=Math.max(0,(res.totalPages||1)-1);
+        if(page>lastPage){setPage(lastPage);return;}
+        setTotalPages(lastPage+1);
         setTotalElements(res.totalElements || 0);
       }
     } catch (err) {
-      toast.error(err.message || 'Could not load reports.');
+      if (version === requestVersion.current) setLoadError(err.message || 'Could not load reports.');
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }, [myOnly, q, type, category, status, locationFilter, dateFrom, sort, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchItems, q ? 260 : 0);
-    return () => clearTimeout(timer);
+    return () => {clearTimeout(timer);requestVersion.current++;};
   }, [fetchItems]);
 
   // Open specific item via query param ?open=<id>
@@ -111,10 +109,9 @@ export default function ItemsPage({ myOnly = false }) {
       api
         .getItem(openId)
         .then((item) => setSelectedItem(item))
-        .catch(() => {})
+        .catch(err => toast.error(err.message || 'Could not open report.'))
         .finally(() => {
-          searchParams.delete('open');
-          setSearchParams(searchParams, { replace: true });
+          setSearchParams(previous=>{const next=new URLSearchParams(previous);next.delete('open');return next;},{replace:true});
         });
     }
   }, [searchParams, setSearchParams]);
@@ -286,7 +283,7 @@ export default function ItemsPage({ myOnly = false }) {
         <span>
           Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
         </span>
-        {(q || type || category || status) && (
+        {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
           <button type="button" className="btn-link-muted" onClick={resetFilters}>
             Clear filters
           </button>
@@ -299,11 +296,13 @@ export default function ItemsPage({ myOnly = false }) {
             <div key={n} className="item-card skeleton-card" style={{ height: 280 }} />
           ))}
         </div>
+      ) : loadError ? (
+        <div className="panel empty-state" role="alert"><h3>Unable to load reports</h3><p>{loadError}</p><button type="button" className="btn btn-primary" onClick={fetchItems}>Try again</button></div>
       ) : items.length === 0 ? (
         <div className="panel empty-state">
           <h3>No matching reports</h3>
           <p>Try adjusting your search query or clearing your active filters.</p>
-          {(q || type || category || status) && (
+          {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
               Reset Filters
             </button>
