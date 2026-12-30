@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -244,6 +245,7 @@ export default function ModeratorDashboardPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Content Moderation Queue</h3>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={()=>downloadCsv("moderation-queue.csv",["Report ID","Title","Type","Status"],searchRows(items,queueQuery,['id','title','location','flagReason']).map(i=>[i.id,i.title,i.type,i.status]))} disabled={!searchRows(items,queueQuery,['id','title','location','flagReason']).length}>Export queue</button>
             <input type="search" aria-label="Search moderation queue" placeholder="Report title or reason" value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/>
             <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter moderation queue">
               <option value="flagged">Flagged Items</option>
