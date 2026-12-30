@@ -1,3 +1,4 @@
+import {filterPersonalReports,hasFilters} from '../lib/listing-filters.js';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -59,18 +60,7 @@ export default function ItemsPage({ myOnly = false }) {
     try {
       if (myOnly) {
         let list = await api.getMyItems();
-        if (q.trim()) {
-          const term = q.trim().toLowerCase();
-          list = list.filter(
-            (i) =>
-              i.title.toLowerCase().includes(term) ||
-              i.description.toLowerCase().includes(term) ||
-              i.location.toLowerCase().includes(term)
-          );
-        }
-        if (type) list = list.filter((i) => i.type === type);
-        if (category) list = list.filter((i) => i.category === category);
-        if (status) list = list.filter((i) => i.status === status);
+        list = filterPersonalReports(list, {q,type,category,status});
         setItems(list);
         setTotalElements(list.length);
         setTotalPages(1);
@@ -286,7 +276,7 @@ export default function ItemsPage({ myOnly = false }) {
         <span>
           Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
         </span>
-        {(q || type || category || status) && (
+        {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
           <button type="button" className="btn-link-muted" onClick={resetFilters}>
             Clear filters
           </button>
@@ -303,7 +293,7 @@ export default function ItemsPage({ myOnly = false }) {
         <div className="panel empty-state">
           <h3>No matching reports</h3>
           <p>Try adjusting your search query or clearing your active filters.</p>
-          {(q || type || category || status) && (
+          {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
               Reset Filters
             </button>
