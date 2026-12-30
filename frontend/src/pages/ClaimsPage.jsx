@@ -205,9 +205,9 @@ export default function ClaimsPage() {
       )}
 
       {reviewTarget && (
-        <div className="modal-overlay" onClick={() => setReviewTarget(null)}>
-          <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitReview}>
-            <button type="button" className="modal-close" onClick={() => setReviewTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!submitting)setReviewTarget(null);}}>
+          <form className="modal modal-sm" role="dialog" aria-modal="true" aria-label="Claim action" onClick={(e) => e.stopPropagation()} onSubmit={submitReview}>
+            <button type="button" className="modal-close" aria-label="Close" disabled={submitting} onClick={() => {if(!submitting)setReviewTarget(null);}}>
               <X size={20} />
             </button>
             <h3 className="modal-heading">
@@ -228,7 +228,7 @@ export default function ClaimsPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setReviewTarget(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!submitting)setReviewTarget(null);}}>
                 Cancel
               </button>
               <button
@@ -248,9 +248,9 @@ export default function ClaimsPage() {
       )}
 
       {disputeTarget && (
-        <div className="modal-overlay" onClick={() => setDisputeTarget(null)}>
-          <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitDispute}>
-            <button type="button" className="modal-close" onClick={() => setDisputeTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!submitting)setDisputeTarget(null);}}>
+          <form className="modal modal-sm" role="dialog" aria-modal="true" aria-label="Claim action" onClick={(e) => e.stopPropagation()} onSubmit={submitDispute}>
+            <button type="button" className="modal-close" aria-label="Close" disabled={submitting} onClick={() => {if(!submitting)setDisputeTarget(null);}}>
               <X size={20} />
             </button>
             <h3 className="modal-heading">Dispute Claim</h3>
@@ -270,7 +270,7 @@ export default function ClaimsPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setDisputeTarget(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!submitting)setDisputeTarget(null);}}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
