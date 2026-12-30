@@ -21,6 +21,8 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
+import {normalizeHandover} from '../lib/handover-input.js';
 import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
 import { StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -86,7 +88,7 @@ export default function StaffDashboardPage() {
 
   const handleVerify = async (e) => {
     e.preventDefault();
-    if (!verifyTarget) return;
+    if (!verifyTarget || saving) return;
     setSaving(true);
     try {
       await api.staffVerifyItem(verifyTarget.id, verifyNotes.trim());
@@ -103,7 +105,7 @@ export default function StaffDashboardPage() {
 
   const handleStatusUpdate = async (e) => {
     e.preventDefault();
-    if (!statusTarget) return;
+    if (!statusTarget || saving) return;
     setSaving(true);
     try {
       await api.staffUpdateItemStatus(statusTarget.id, nextStatus, statusNotes.trim());
@@ -130,13 +132,14 @@ export default function StaffDashboardPage() {
 
   const handleHandover = async (e) => {
     e.preventDefault();
-    if (!handoverTarget) return;
+    if (!handoverTarget || saving) return;
     setSaving(true);
     try {
+      const payload=normalizeHandover(handoverForm);
       if (handoverTarget.mode === 'claim') {
-        await api.staffHandoverClaim(handoverTarget.target.id, handoverForm);
+        await api.staffHandoverClaim(handoverTarget.target.id, payload);
       } else {
-        await api.staffHandoverItem(handoverTarget.target.id, handoverForm);
+        await api.staffHandoverItem(handoverTarget.target.id, payload);
       }
       toast.success('Handover completed and recorded.');
       setHandoverTarget(null);
@@ -149,6 +152,8 @@ export default function StaffDashboardPage() {
   };
 
   const handleReviewClaim = async (claimId, status) => {
+    if(saving)return;
+    setSaving(true);
     try {
       await api.staffReviewClaim(
         claimId,
@@ -161,7 +166,7 @@ export default function StaffDashboardPage() {
       loadAll();
     } catch (err) {
       toast.error(err.message);
-    }
+    } finally {setSaving(false);}
   };
 
   const chartData = stats
@@ -381,6 +386,7 @@ export default function StaffDashboardPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Pending & Completed Handovers</h3>
+            <button className="btn btn-secondary btn-sm" disabled={!handovers.length} onClick={()=>downloadCsv("handover-summary.csv",["Claim ID","Item","Status","Handover date"],handovers.map(c=>[c.id,c.itemTitle,c.status,c.handoverAt]))}>Export summary</button>
             <span className="muted-xs">Verify student ID before releasing any item</span>
           </div>
           <div className="table-wrap">
@@ -474,14 +480,14 @@ export default function StaffDashboardPage() {
                           <button
                             type="button"
                             className="btn btn-primary btn-xs"
-                            onClick={() => handleReviewClaim(c.id, 'APPROVED')}
+                            disabled={saving} onClick={() => handleReviewClaim(c.id, 'APPROVED')}
                           >
                             <Check size={13} /> Approve
                           </button>
                           <button
                             type="button"
                             className="btn btn-danger-outline btn-xs"
-                            onClick={() => handleReviewClaim(c.id, 'REJECTED')}
+                            disabled={saving} onClick={() => handleReviewClaim(c.id, 'REJECTED')}
                           >
                             <Ban size={13} /> Reject
                           </button>
@@ -526,9 +532,9 @@ export default function StaffDashboardPage() {
 
       {/* Verify Modal */}
       {verifyTarget && (
-        <div className="modal-overlay" onClick={() => setVerifyTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setVerifyTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleVerify}>
-            <button type="button" className="modal-close" onClick={() => setVerifyTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setVerifyTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Verify Item</h3>
             <p className="muted-sm">Confirm receipt & accuracy of <strong>{verifyTarget.title}</strong>.</p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -541,7 +547,7 @@ export default function StaffDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setVerifyTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setVerifyTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Verifying...' : 'Confirm Verification'}
               </button>
@@ -552,9 +558,9 @@ export default function StaffDashboardPage() {
 
       {/* Status Update Modal */}
       {statusTarget && (
-        <div className="modal-overlay" onClick={() => setStatusTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setStatusTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleStatusUpdate}>
-            <button type="button" className="modal-close" onClick={() => setStatusTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setStatusTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Update Item Status</h3>
             <p className="muted-sm">Item: <strong>{statusTarget.title}</strong> (current: {statusTarget.status})</p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -572,7 +578,7 @@ export default function StaffDashboardPage() {
               <textarea rows={2} value={statusNotes} onChange={(e) => setStatusNotes(e.target.value)} />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setStatusTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setStatusTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Updating...' : 'Update Status'}
               </button>
@@ -583,9 +589,9 @@ export default function StaffDashboardPage() {
 
       {/* Handover Modal */}
       {handoverTarget && (
-        <div className="modal-overlay" onClick={() => setHandoverTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setHandoverTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleHandover}>
-            <button type="button" className="modal-close" onClick={() => setHandoverTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setHandoverTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Record Item Handover</h3>
             <p className="muted-sm">
               Item: <strong>{handoverTarget.mode === 'claim' ? handoverTarget.target.itemTitle : handoverTarget.target.title}</strong>
@@ -594,6 +600,7 @@ export default function StaffDashboardPage() {
               <span>Recipient full name *</span>
               <input
                 required
+                maxLength={120}
                 value={handoverForm.recipientName}
                 onChange={(e) => setHandoverForm({ ...handoverForm, recipientName: e.target.value })}
               />
@@ -602,6 +609,7 @@ export default function StaffDashboardPage() {
               <span>Recipient email</span>
               <input
                 type="email"
+                maxLength={180}
                 value={handoverForm.recipientEmail}
                 onChange={(e) => setHandoverForm({ ...handoverForm, recipientEmail: e.target.value })}
               />
@@ -611,6 +619,7 @@ export default function StaffDashboardPage() {
               <input
                 required
                 placeholder="e.g. STU-2026-0419"
+                maxLength={80}
                 value={handoverForm.studentIdNumber}
                 onChange={(e) => setHandoverForm({ ...handoverForm, studentIdNumber: e.target.value })}
               />
@@ -619,12 +628,13 @@ export default function StaffDashboardPage() {
               <span>Handover notes</span>
               <textarea
                 rows={2}
+                maxLength={500}
                 value={handoverForm.handoverNote}
                 onChange={(e) => setHandoverForm({ ...handoverForm, handoverNote: e.target.value })}
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setHandoverTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setHandoverTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Recording...' : 'Complete Handover'}
               </button>
