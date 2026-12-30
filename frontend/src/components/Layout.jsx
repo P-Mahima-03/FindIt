@@ -78,6 +78,9 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     if (user) loadNotifications();
+    const refresh=()=>loadNotifications();
+    window.addEventListener('findit-notifications-updated',refresh);
+    return()=>window.removeEventListener('findit-notifications-updated',refresh);
   }, [user, location.pathname]);
 
   const handleMarkRead = async (id) => {
@@ -224,7 +227,7 @@ export default function Layout({ children }) {
                 setNotifOpen((v) => !v);
                 if (!notifOpen) loadNotifications();
               }}
-              aria-label="Notifications"
+              aria-label="Notifications" aria-expanded={notifOpen}
             >
               <Bell size={18} />
               {unreadCount > 0 && <span className="notif-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>}
@@ -250,7 +253,7 @@ export default function Layout({ children }) {
                         key={n.id}
                         type="button"
                         className={`notif-item ${n.read ? '' : 'is-unread'}`}
-                        onClick={() => handleMarkRead(n.id)}
+                        onClick={() => {if(!n.read)handleMarkRead(n.id);}}
                       >
                         <div className="notif-title">{n.title}</div>
                         <div className="notif-msg">{n.message}</div>
