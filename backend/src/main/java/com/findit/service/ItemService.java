@@ -112,7 +112,7 @@ public class ItemService {
         int safeSize = Math.min(Math.max(1, size), 100);
         String safeSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSort));
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSort).and(Sort.by(direction, "id")));
 
         Page<Item> result = items.findAll(spec, pageable);
         List<ItemDto> dtos = result.getContent().stream().map(this::toDto).toList();
