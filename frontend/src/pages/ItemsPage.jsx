@@ -41,6 +41,7 @@ export default function ItemsPage({ myOnly = false }) {
   const [status, setStatus] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
+  const [dateTo,setDateTo]=useState('');
   const [sort, setSort] = useState('createdAt:desc');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -61,6 +62,7 @@ export default function ItemsPage({ myOnly = false }) {
     const version = ++requestVersion.current;
     setLoading(true);
     setLoadError('');
+    if(dateFrom&&dateTo&&dateFrom>dateTo){setLoadError('Start date must not be after end date.');setLoading(false);return;}
     try {
       if (myOnly) {
         let list = await api.getMyItems();
@@ -78,6 +80,7 @@ export default function ItemsPage({ myOnly = false }) {
           status: status || undefined,
           location: locationFilter.trim() || undefined,
           dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
           page,
           size: 9,
           sortBy,
@@ -95,7 +98,7 @@ export default function ItemsPage({ myOnly = false }) {
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [myOnly, q, type, category, status, locationFilter, dateFrom, sort, page]);
+  }, [myOnly, q, type, category, status, locationFilter, dateFrom, dateTo, sort, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchItems, q ? 260 : 0);
@@ -123,6 +126,7 @@ export default function ItemsPage({ myOnly = false }) {
     setStatus('');
     setLocationFilter('');
     setDateFrom('');
+    setDateTo('');
     setSort('createdAt:desc');
     setPage(0);
   };
@@ -239,6 +243,7 @@ export default function ItemsPage({ myOnly = false }) {
                 }}
                 aria-label="Filter from date"
               />
+              <input type="date" aria-label="Filter to date" value={dateTo} onChange={e=>{setDateTo(e.target.value);setPage(0);}}/>
             </>
           )}
 
@@ -283,7 +288,7 @@ export default function ItemsPage({ myOnly = false }) {
         <span>
           Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
         </span>
-        {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
+        {hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}) && (
           <button type="button" className="btn-link-muted" onClick={resetFilters}>
             Clear filters
           </button>
@@ -302,7 +307,7 @@ export default function ItemsPage({ myOnly = false }) {
         <div className="panel empty-state">
           <h3>No matching reports</h3>
           <p>Try adjusting your search query or clearing your active filters.</p>
-          {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
+          {hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}) && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
               Reset Filters
             </button>
