@@ -71,3 +71,35 @@ mvn spring-boot:run
 - **Claims**: `POST /api/items/{itemId}/claims`, `GET /api/claims/my`, `GET /api/claims/incoming`, `GET /api/items/{itemId}/claims`, `PATCH /api/claims/{id}/review`
 - **Admin (`ROLE_ADMIN`)**: `GET /api/admin/stats`, `GET /api/admin/users`, `PATCH /api/admin/users/{id}/role`, `PATCH /api/admin/users/{id}/status`, `GET /api/admin/items`, `POST /api/admin/items/{id}/unflag`, `DELETE /api/admin/items/{id}`, `GET /api/admin/claims`, `GET /api/admin/activity`
 - **Files**: `GET /api/files/{filename}`
+
+## Deployment configuration
+
+For local development, the existing demo accounts are seeded by default.
+Set `FINDIT_DEMO_SEED=false` for a shared database before its first startup.
+Use `SPRING_PROFILES_ACTIVE=mysql,production` for a configured MySQL deployment,
+provide a strong `JWT_SECRET` and explicit `CORS_ALLOWED_ORIGINS`, and provision
+the schema and initial administrator separately. The production profile validates
+rather than updates the schema. Disabling demo seeding does not remove existing demo accounts.
+
+Copy `frontend/.env.example` to `frontend/.env.local` to configure the API origin.
+Run `npm ci` in frontend to install exactly the locked dependencies.
+
+## Saved reports
+
+Open an item and select **Save report**. The Saved Reports dashboard is accessible
+from each role's sidebar; remove entries or refresh their current status.
+The shortlist is scoped to each user ID and stored on this browser, not synchronized
+to the backend. Report IDs (not report content) are saved locally.
+
+## Automated checks
+
+From the repository root:
+
+```powershell
+npm --prefix frontend run check
+npm --prefix frontend test
+npm --prefix frontend run build
+mvn -B -f backend/pom.xml test
+```
+
+GitHub Actions runs frontend and backend checks on pushes and pull requests.

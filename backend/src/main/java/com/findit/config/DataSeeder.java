@@ -3,6 +3,7 @@ package com.findit.config;
 import com.findit.model.*;
 import com.findit.repo.*;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,11 +23,13 @@ public class DataSeeder {
             ItemCategoryRepository categories,
             NotificationRepository notifications,
             ActivityLogRepository logs,
-            PasswordEncoder encoder
+            PasswordEncoder encoder,
+            @Value("${findit.demo.seed:true}") boolean demoSeed
     ) {
         return args -> {
             // Seed default categories (idempotent)
             seedCategories(categories);
+            if (!demoSeed) return;
 
             // Seed all 4 role demo accounts (idempotent)
             User admin = ensureUser(users, encoder,
