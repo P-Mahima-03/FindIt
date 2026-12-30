@@ -85,7 +85,9 @@ export default function ItemsPage({ myOnly = false }) {
         });
         if (version !== requestVersion.current) return;
         setItems(res.content || []);
-        setTotalPages(Math.max(1, res.totalPages || 1));
+        const lastPage=Math.max(0,(res.totalPages||1)-1);
+        if(page>lastPage){setPage(lastPage);return;}
+        setTotalPages(lastPage+1);
         setTotalElements(res.totalElements || 0);
       }
     } catch (err) {
@@ -107,10 +109,9 @@ export default function ItemsPage({ myOnly = false }) {
       api
         .getItem(openId)
         .then((item) => setSelectedItem(item))
-        .catch(() => {})
+        .catch(err => toast.error(err.message || 'Could not open report.'))
         .finally(() => {
-          searchParams.delete('open');
-          setSearchParams(searchParams, { replace: true });
+          setSearchParams(previous=>{const next=new URLSearchParams(previous);next.delete('open');return next;},{replace:true});
         });
     }
   }, [searchParams, setSearchParams]);
