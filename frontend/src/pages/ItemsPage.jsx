@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
@@ -32,7 +33,8 @@ export default function ItemsPage({ myOnly = false }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState(()=>{try{return localStorage.getItem('findit_report_view')==='table'?'table':'grid';}catch{return 'grid';}});
+  useEffect(()=>{try{localStorage.setItem('findit_report_view',viewMode);}catch{/* unavailable storage */}},[viewMode]);
 
   // Filters & pagination
   const [q, setQ] = useState('');
@@ -41,6 +43,7 @@ export default function ItemsPage({ myOnly = false }) {
   const [status, setStatus] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
+  const [dateTo,setDateTo]=useState('');
   const [sort, setSort] = useState('createdAt:desc');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -61,6 +64,7 @@ export default function ItemsPage({ myOnly = false }) {
     const version = ++requestVersion.current;
     setLoading(true);
     setLoadError('');
+    if(dateFrom&&dateTo&&dateFrom>dateTo){setLoadError('Start date must not be after end date.');setLoading(false);return;}
     try {
       if (myOnly) {
         let list = await api.getMyItems();
@@ -78,6 +82,7 @@ export default function ItemsPage({ myOnly = false }) {
           status: status || undefined,
           location: locationFilter.trim() || undefined,
           dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
           page,
           size: 9,
           sortBy,
@@ -95,7 +100,7 @@ export default function ItemsPage({ myOnly = false }) {
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [myOnly, q, type, category, status, locationFilter, dateFrom, sort, page]);
+  }, [myOnly, q, type, category, status, locationFilter, dateFrom, dateTo, sort, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchItems, q ? 260 : 0);
@@ -123,6 +128,7 @@ export default function ItemsPage({ myOnly = false }) {
     setStatus('');
     setLocationFilter('');
     setDateFrom('');
+    setDateTo('');
     setSort('createdAt:desc');
     setPage(0);
   };
@@ -239,6 +245,7 @@ export default function ItemsPage({ myOnly = false }) {
                 }}
                 aria-label="Filter from date"
               />
+              <input type="date" aria-label="Filter to date" value={dateTo} onChange={e=>{setDateTo(e.target.value);setPage(0);}}/>
             </>
           )}
 
@@ -263,7 +270,7 @@ export default function ItemsPage({ myOnly = false }) {
               type="button"
               className={viewMode === 'grid' ? 'is-active' : ''}
               onClick={() => setViewMode('grid')}
-              aria-label="Grid view"
+              aria-label="Grid view" aria-pressed={viewMode==='grid'}
             >
               <LayoutGrid size={16} />
             </button>
@@ -271,7 +278,7 @@ export default function ItemsPage({ myOnly = false }) {
               type="button"
               className={viewMode === 'table' ? 'is-active' : ''}
               onClick={() => setViewMode('table')}
-              aria-label="Table view"
+              aria-label="Table view" aria-pressed={viewMode==='table'}
             >
               <ListIcon size={16} />
             </button>
@@ -280,10 +287,11 @@ export default function ItemsPage({ myOnly = false }) {
       </div>
 
       <div className="results-bar">
+        <button type="button" className="btn btn-secondary btn-sm" disabled={loading||!!loadError||!items.length} onClick={()=>downloadCsv('findit-reports.csv',['ID','Title','Type','Category','Location','Event date','Status'],items.map(i=>[i.id,i.title,i.type,i.category,i.location,i.eventDate,i.status]))}>Export current results</button>
         <span>
           Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
         </span>
-        {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
+        {hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}) && (
           <button type="button" className="btn-link-muted" onClick={resetFilters}>
             Clear filters
           </button>
@@ -302,7 +310,7 @@ export default function ItemsPage({ myOnly = false }) {
         <div className="panel empty-state">
           <h3>No matching reports</h3>
           <p>Try adjusting your search query or clearing your active filters.</p>
-          {hasFilters({q,type,category,status,locationFilter,dateFrom}) && (
+          {hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}) && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
               Reset Filters
             </button>
@@ -313,7 +321,7 @@ export default function ItemsPage({ myOnly = false }) {
           {items.map((item) => {
             const img = resolveImageUrl(item.imageUrl);
             return (
-              <article key={item.id} className="item-card" onClick={() => setSelectedItem(item)}>
+              <article key={item.id} className="item-card" role="button" tabIndex={0} aria-label={'View report '+item.title} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedItem(item);}}} onClick={() => setSelectedItem(item)}>
                 {img ? (
                   <div className="item-card-img">
                     <img src={img} alt={item.title} />
