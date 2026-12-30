@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {readSaved,toggleSaved} from '../lib/saved-reports.js';
+import {copyReportLink,reportLink} from '../lib/report-links.js';
 import {
   X,
   MapPin,
@@ -25,6 +26,7 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
   const toast = useToast();
   const [savedIds,setSavedIds]=useState([]);
   useEffect(()=>{setSavedIds(user?readSaved(localStorage,user.id):[]);},[user?.id,open,item?.id]);
+  const shareReport=async()=>{try{await copyReportLink(navigator.clipboard,window.location.origin,item.id);toast.success('Report link copied.');}catch{toast.info('Copy the report link from the field above.');}};
   const saveReport=()=>{try{setSavedIds(toggleSaved(localStorage,user.id,item.id));}catch{toast.error('Unable to update saved reports.');}};
   const [proof, setProof] = useState('');
   const [claimLoading, setClaimLoading] = useState(false);
@@ -133,6 +135,7 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal modal-lg" role="dialog" aria-modal="true" aria-label="Report details" onClick={(e) => e.stopPropagation()}>
+        <div className="filter-controls"><input aria-label="Shareable report link" readOnly value={reportLink(window.location.origin,item.id)} onFocus={e=>e.target.select()}/><button type="button" className="btn btn-secondary btn-sm" onClick={shareReport}>Copy report link</button></div>
         {user && <button type="button" className="btn btn-secondary btn-sm" aria-pressed={savedIds.includes(Number(item.id))} onClick={saveReport}>{savedIds.includes(Number(item.id))?"Remove from saved":"Save report"}</button>}
         <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
           <X size={20} />
