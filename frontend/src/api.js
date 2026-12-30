@@ -1,3 +1,4 @@
+import {decodeResponse} from './lib/api-response.js';
 import {requestHeaders} from './lib/api-headers.js';
 import {buildQuery} from './lib/query.js';
 import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
@@ -41,35 +42,7 @@ export async function apiFetch(path, options = {}) {
     headers,
   });
 
-  if (response.status === 204) {
-    return null;
-  }
-
-  let payload = null;
-  const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
-  } else {
-    try {
-      const text = await response.text();
-      payload = text ? { message: text } : null;
-    } catch {
-      payload = null;
-    }
-  }
-
-  if (!response.ok) {
-    const err = new Error(payload?.message || `Request failed (${response.status})`);
-    err.status = response.status;
-    err.fieldErrors = payload?.fieldErrors || null;
-    throw err;
-  }
-
-  return payload;
+  return decodeResponse(response);
 }
 
 export const api = {
