@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -81,6 +82,7 @@ export default function ModeratorDashboardPage() {
 
   const submitModeration = async (e) => {
     e.preventDefault();
+    if(saving)return;
     if (!modTarget || modReason.trim().length < 5) {
       toast.error('Please provide at least 5 characters of moderation feedback.');
       return;
@@ -101,6 +103,7 @@ export default function ModeratorDashboardPage() {
 
   const submitDisputeResolution = async (e) => {
     e.preventDefault();
+    if(saving)return;
     if (!disputeTarget || disputeNote.trim().length < 5) {
       toast.error('Please provide moderation feedback for this resolution.');
       return;
@@ -242,6 +245,8 @@ export default function ModeratorDashboardPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Content Moderation Queue</h3>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={loading||saving} onClick={()=>loadAll()}>Refresh queue</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={()=>downloadCsv("moderation-queue.csv",["Report ID","Title","Type","Status"],searchRows(items,queueQuery,['id','title','location','flagReason']).map(i=>[i.id,i.title,i.type,i.status]))} disabled={!searchRows(items,queueQuery,['id','title','location','flagReason']).length}>Export queue</button>
             <input type="search" aria-label="Search moderation queue" placeholder="Report title or reason" value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/>
             <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter moderation queue">
               <option value="flagged">Flagged Items</option>
@@ -504,9 +509,9 @@ export default function ModeratorDashboardPage() {
 
       {/* Moderation Decision Modal */}
       {modTarget && (
-        <div className="modal-overlay" onClick={() => setModTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setModTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitModeration}>
-            <button type="button" className="modal-close" onClick={() => setModTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setModTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Moderation: {modTarget.decision}</h3>
             <p className="muted-sm">Listing: <strong>{modTarget.item.title}</strong></p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -521,7 +526,7 @@ export default function ModeratorDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setModTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setModTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : `Confirm ${modTarget.decision}`}
               </button>
@@ -532,9 +537,9 @@ export default function ModeratorDashboardPage() {
 
       {/* Dispute Resolution Modal */}
       {disputeTarget && (
-        <div className="modal-overlay" onClick={() => setDisputeTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setDisputeTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitDisputeResolution}>
-            <button type="button" className="modal-close" onClick={() => setDisputeTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setDisputeTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Resolve Dispute: {disputeTarget.status}</h3>
             <p className="muted-sm">
               Claim #{disputeTarget.claim.id} for <strong>{disputeTarget.claim.itemTitle}</strong>
@@ -551,7 +556,7 @@ export default function ModeratorDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setDisputeTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setDisputeTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : 'Confirm Resolution'}
               </button>
