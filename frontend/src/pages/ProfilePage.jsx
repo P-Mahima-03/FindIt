@@ -22,20 +22,19 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([api.getProfile(), api.getMyItems(), api.getMyClaims()])
-      .then(([profile, items, claims]) => {
-        setForm({
-          fullName: profile.fullName || '',
-          phone: profile.phone || '',
-          department: profile.department || '',
-        });
-        setMyItems(items || []);
-        setMyClaims(claims || []);
-      })
-      .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const [historyError,setHistoryError]=useState('');
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let live=true;setLoading(true);setHistoryError('');
+    Promise.allSettled([api.getProfile(),api.getMyItems(),api.getMyClaims()]).then(([profile,items,claims])=>{
+      if(!live)return;
+      if(profile.status==='fulfilled'){const v=profile.value;setForm({fullName:v.fullName||'',phone:v.phone||'',department:v.department||''});}
+      if(items.status==='fulfilled')setMyItems(items.value||[]);
+      if(claims.status==='fulfilled')setMyClaims(claims.value||[]);
+      if([profile,items,claims].some(v=>v.status==='rejected'))setHistoryError('Some profile data could not be loaded.');
+    }).finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  },[revision]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -70,6 +69,7 @@ export default function ProfilePage() {
 
   return (
     <div className="dashboard-stack">
+      {historyError&&<div role="alert" className="panel panel-padded">{historyError} <button className="btn btn-secondary btn-sm" onClick={()=>setRevision(n=>n+1)}>Retry</button></div>}
       <div className="profile-grid">
         <div className="panel profile-summary-card">
           <div className="profile-avatar-lg">{initials}</div>
