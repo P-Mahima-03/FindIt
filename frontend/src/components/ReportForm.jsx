@@ -34,6 +34,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const [draft,setDraft]=useState(()=>!isEdit&&user?loadDraft(localStorage,user.id):null);
   const saveDraft=()=>{try{setDraft(storeDraft(localStorage,user.id,form));toast.success('Draft saved on this browser.');}catch{toast.error('Unable to save draft.');}};
   const restoreDraft=()=>{if(draft){setForm(draft);setErrors({});}};
+  const discardDraft=()=>{try{clearDraft(localStorage,user.id);setDraft(null);}catch{toast.error('Unable to clear stored draft.');}};
   const [categories, setCategories] = useState(CATEGORIES);
   useEffect(() => {
     let live=true;
@@ -87,6 +88,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         ? await api.updateItem(initialItem.id, form)
         : await api.createItem(form);
 
+      if(!isEdit&&user){try{clearDraft(localStorage,user.id);setDraft(null);}catch{/* Report is already saved. */}}
       let result = saved;
       if (imageFile) {
         try { result = await api.uploadItemImage(saved.id, imageFile) || saved; }
@@ -109,7 +111,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
 
   return (
     <form className="report-form" onSubmit={handleSubmit} noValidate>
-      {!isEdit&&user&&<div className="filter-controls"><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={saveDraft}>Save draft</button>{draft&&<button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={restoreDraft}>Restore draft</button>}<span className="muted-xs">Drafts store text on this browser, not uploaded photos.</span></div>}
+      {!isEdit&&user&&<div className="filter-controls"><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={saveDraft}>Save draft</button>{draft&&<><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={restoreDraft}>Restore draft</button><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={discardDraft}>Discard saved draft</button></>}<span className="muted-xs">Drafts store text on this browser, not uploaded photos.</span></div>}
       <div className="type-toggle-row">
         {['LOST', 'FOUND'].map((t) => (
           <button
