@@ -29,7 +29,7 @@ export default function LandingPage() {
           </span>
         </Link>
         <div className="landing-nav">
-          <a href="#recent">Recent Reports</a>
+          <a href="#recent">Community Reports</a>
           <a href="#how">How it Works</a>
           {user ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/dashboard')}>
