@@ -50,6 +50,7 @@ export const api = {
 
   // Notifications
   getNotifications: () => apiFetch('/notifications'),
+  getNotificationHistory: (page=0,size=25)=>apiFetch('/notifications/history'+buildQuery({page,size})),
   getUnreadNotificationsCount: () => apiFetch('/notifications/unread-count'),
   markNotificationRead: (id) => apiFetch(`/notifications/${id}/read`, { method: 'PATCH' }),
   markAllNotificationsRead: () => apiFetch('/notifications/read-all', { method: 'POST' }),
