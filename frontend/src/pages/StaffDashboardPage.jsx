@@ -21,12 +21,14 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { api } from '../api';
+import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
 import { StatusBadge, TypeBadge } from '../components/StatusBadge';
 
 export default function StaffDashboardPage() {
   const toast = useToast();
   const [tab, setTab] = useState('verification');
+  const [itemQuery,setItemQuery]=useState('');
   const [itemFilter, setItemFilter] = useState('pending_verification');
 
   const [stats, setStats] = useState(null);
@@ -279,6 +281,7 @@ export default function StaffDashboardPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Submitted Items</h3>
+            <input type="search" aria-label="Search staff items" placeholder="Item, location or category" value={itemQuery} onChange={e=>setItemQuery(e.target.value)}/>
             <select
               value={itemFilter}
               onChange={(e) => setItemFilter(e.target.value)}
@@ -304,7 +307,7 @@ export default function StaffDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {searchRows(items,itemQuery,['id','title','location','category']).map((item) => (
                   <tr key={item.id}>
                     <td>
                       <div className="table-title">{item.title}</div>
@@ -359,7 +362,7 @@ export default function StaffDashboardPage() {
                     </td>
                   </tr>
                 ))}
-                {items.length === 0 && (
+                {searchRows(items,itemQuery,['id','title','location','category']).length === 0 && (
                   <tr>
                     <td colSpan={5} style={{ textAlign: 'center', padding: 26 }} className="muted-xs">
                       No items match this queue filter.
