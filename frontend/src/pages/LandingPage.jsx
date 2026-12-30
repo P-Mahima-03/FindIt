@@ -111,7 +111,7 @@ export default function LandingPage() {
               <h2>Latest community reports</h2>
             </div>
             <Link to={user ? '/items' : '/login'} className="btn btn-secondary btn-sm">
-              View all reports <ArrowUpRight size={15} />
+              Explore all reports <ArrowUpRight size={15} />
             </Link>
           </div>
 
