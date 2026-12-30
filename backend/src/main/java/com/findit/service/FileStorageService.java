@@ -71,10 +71,11 @@ public class FileStorageService {
             throw ApiException.badRequest("Invalid storage path.");
         }
 
-        try {
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+        try (InputStream input = file.getInputStream()) {
+            Files.copy(input, target);
             return filename;
         } catch (IOException ex) {
+            try { Files.deleteIfExists(target); } catch (IOException ignored) { }
             throw new IllegalStateException("Failed to save uploaded image.", ex);
         }
     }
