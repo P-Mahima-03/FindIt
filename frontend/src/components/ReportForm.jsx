@@ -1,3 +1,4 @@
+import {validateImage} from '../lib/image-validation.js';
 import React, { useEffect, useState } from 'react';
 import {localToday, validateReport} from '../lib/report-validation.js';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
@@ -36,6 +37,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const categoryOptions = [...new Set([...categories, form.category].filter(Boolean))];
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(initialItem?.imageUrl ? resolveImageUrl(initialItem.imageUrl) : null);
+  useEffect(() => () => {if(previewUrl?.startsWith('blob:'))URL.revokeObjectURL(previewUrl);}, [previewUrl]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,14 +59,8 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select a valid image file (JPG, PNG, WEBP, GIF).');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be 5MB or smaller.');
-      return;
-    }
+    const error = validateImage(file);
+    if(error){toast.error(error);e.target.value='';return;}
     setImageFile(file);
     setPreviewUrl(URL.createObjectURL(file));
   };
