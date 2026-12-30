@@ -57,7 +57,7 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const unreadCount=notifications.filter(n=>!n.read).length;
 
   const meta = PAGE_TITLES[location.pathname] || {
     title: 'FindIt',
@@ -68,7 +68,6 @@ export default function Layout({ children }) {
     try {
       const list = await api.getNotifications();
       setNotifications(list || []);
-      setUnreadCount((list || []).filter((n) => !n.read).length);
     } catch {
       // ignore silently
     }
@@ -82,9 +81,8 @@ export default function Layout({ children }) {
     try {
       await api.markNotificationRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch {
-      // ignore
+    } catch (error) {
+      toast.error(error.message||'Could not mark notification read.');
     }
   };
 
@@ -92,7 +90,6 @@ export default function Layout({ children }) {
     try {
       await api.markAllNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      setUnreadCount(0);
     } catch {
       // ignore
     }
