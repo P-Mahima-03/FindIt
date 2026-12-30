@@ -506,9 +506,9 @@ export default function ModeratorDashboardPage() {
 
       {/* Moderation Decision Modal */}
       {modTarget && (
-        <div className="modal-overlay" onClick={() => setModTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setModTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitModeration}>
-            <button type="button" className="modal-close" onClick={() => setModTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setModTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Moderation: {modTarget.decision}</h3>
             <p className="muted-sm">Listing: <strong>{modTarget.item.title}</strong></p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -523,7 +523,7 @@ export default function ModeratorDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setModTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setModTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : `Confirm ${modTarget.decision}`}
               </button>
@@ -534,9 +534,9 @@ export default function ModeratorDashboardPage() {
 
       {/* Dispute Resolution Modal */}
       {disputeTarget && (
-        <div className="modal-overlay" onClick={() => setDisputeTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setDisputeTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitDisputeResolution}>
-            <button type="button" className="modal-close" onClick={() => setDisputeTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setDisputeTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Resolve Dispute: {disputeTarget.status}</h3>
             <p className="muted-sm">
               Claim #{disputeTarget.claim.id} for <strong>{disputeTarget.claim.itemTitle}</strong>
@@ -553,7 +553,7 @@ export default function ModeratorDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setDisputeTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setDisputeTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : 'Confirm Resolution'}
               </button>
