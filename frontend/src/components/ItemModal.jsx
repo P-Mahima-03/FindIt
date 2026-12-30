@@ -71,8 +71,9 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
 
   const handleClaimSubmit = async (e) => {
     e.preventDefault();
-    if (proof.trim().length < 10) {
-      toast.error('Please provide at least 10 characters of ownership proof.');
+    if(claimLoading)return;
+    if (proof.trim().length < 10 || proof.trim().length>1200) {
+      toast.error('Please provide 10–1200 characters of ownership proof.');
       return;
     }
     setClaimLoading(true);
@@ -91,8 +92,9 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
 
   const handleFlagSubmit = async (e) => {
     e.preventDefault();
-    if (flagReason.trim().length < 5) {
-      toast.error('Please describe why you are flagging this listing.');
+    if(flagLoading)return;
+    if (flagReason.trim().length < 5 || flagReason.trim().length>500) {
+      toast.error('Please provide a flag reason between 5 and 500 characters.');
       return;
     }
     setFlagLoading(true);
@@ -216,6 +218,7 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
                 <textarea
                   rows={3}
                   required
+                  maxLength={1200}
                   value={proof}
                   onChange={(e) => setProof(e.target.value)}
                   placeholder="Provide proof of ownership..."
@@ -288,6 +291,7 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
                       rows={2}
                       required
                       placeholder="Explain why this listing seems suspicious or inaccurate..."
+                      maxLength={500}
                       value={flagReason}
                       onChange={(e) => setFlagReason(e.target.value)}
                     />
