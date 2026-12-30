@@ -50,6 +50,7 @@ export default function ItemsPage({ myOnly = false }) {
   const [presets,setPresets]=useState(()=>user?readPresets(localStorage,user.id):[]);
   const [presetName,setPresetName]=useState('');
   const [selectedPreset,setSelectedPreset]=useState('');
+  const removePreset=()=>{try{setPresets(deletePreset(localStorage,user.id,selectedPreset));setSelectedPreset('');}catch{toast.error('Unable to remove saved search.');}};
   const applyPreset=()=>{const f=presets.find(p=>p.name===selectedPreset)?.filters;if(!f)return;setQ(f.q||'');setType(f.type||'');setCategory(f.category||'');setStatus(f.status||'');setLocationFilter(f.locationFilter||'');setDateFrom(f.dateFrom||'');setDateTo(f.dateTo||'');setSort(f.sort||'createdAt:desc');setPage(0);};
   const saveCurrent=()=>{try{setPresets(savePreset(localStorage,user.id,presetName,{q,type,category,status,locationFilter,dateFrom,dateTo,sort}));setPresetName('');}catch(e){toast.error(e.message);}};
   const [totalPages, setTotalPages] = useState(1);
@@ -292,7 +293,7 @@ export default function ItemsPage({ myOnly = false }) {
         </div>
       </div>
 
-      {!myOnly&&user&&<div className="panel filters-panel"><div className="filter-controls"><label>Search name <input value={presetName} maxLength={60} onChange={e=>setPresetName(e.target.value)} placeholder="e.g. Lost keys"/></label><button type="button" className="btn btn-secondary btn-sm" disabled={!presetName.trim()} onClick={saveCurrent}>Save search</button>{presets.length>0&&<><select aria-label="Saved search" value={selectedPreset} onChange={e=>setSelectedPreset(e.target.value)}><option value="">Choose saved search</option>{presets.map(p=><option key={p.name}>{p.name}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" disabled={!selectedPreset} onClick={applyPreset}>Apply search</button></>}</div></div>}
+      {!myOnly&&user&&<div className="panel filters-panel"><div className="filter-controls"><label>Search name <input value={presetName} maxLength={60} onChange={e=>setPresetName(e.target.value)} placeholder="e.g. Lost keys"/></label><button type="button" className="btn btn-secondary btn-sm" disabled={!presetName.trim()} onClick={saveCurrent}>Save search</button>{presets.length>0&&<><select aria-label="Saved search" value={selectedPreset} onChange={e=>setSelectedPreset(e.target.value)}><option value="">Choose saved search</option>{presets.map(p=><option key={p.name}>{p.name}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" disabled={!selectedPreset} onClick={applyPreset}>Apply search</button><button type="button" className="btn btn-secondary btn-sm" disabled={!selectedPreset} onClick={removePreset}>Remove search</button></>}</div></div>}
       <div className="results-bar">
         <button type="button" className="btn btn-secondary btn-sm" disabled={loading||!!loadError||!items.length} onClick={()=>downloadCsv('findit-reports.csv',['ID','Title','Type','Category','Location','Event date','Status'],items.map(i=>[i.id,i.title,i.type,i.category,i.location,i.eventDate,i.status]))}>Export current results</button>
         <span>
