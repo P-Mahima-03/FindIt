@@ -55,7 +55,7 @@ export default function LandingPage() {
             <h1>
               Lost something?
               <br />
-              <em>Let's bring it back.</em>
+              <em>Let's help you find it.</em>
             </h1>
             <p>
               FindIt helps communities reunite people with lost belongings through trusted reports, photo evidence,
