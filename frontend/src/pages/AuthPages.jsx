@@ -4,6 +4,7 @@ import { Eye, EyeOff, ArrowRight, ShieldCheck, Search, Sparkles } from 'lucide-r
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getRoleHome } from '../api';
+import {validateRegistration} from '../lib/registration-validation.js';
 
 function AuthShell({ title, subtitle, children, footer }) {
   return (
@@ -192,11 +193,7 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   const validate = () => {
-    const e = {};
-    if (form.fullName.trim().length < 2) e.fullName = 'Please enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Please enter a valid email address.';
-    if (form.password.length < 6) e.password = 'Password must be at least 6 characters.';
-    if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match.';
+    const e = validateRegistration(form);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -204,7 +201,7 @@ export function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setTopError('');
-    if (!validate()) return;
+    if (loading || !validate()) return;
     setLoading(true);
     try {
       const user = await register({
@@ -242,7 +239,7 @@ export function RegisterPage() {
           <input
             type="text"
             placeholder="Alex Rivera"
-            value={form.fullName}
+            maxLength={120} aria-invalid={!!errors.fullName} value={form.fullName}
             onChange={(e) => setForm({ ...form, fullName: e.target.value })}
           />
           {errors.fullName && <small className="field-error">{errors.fullName}</small>}
@@ -253,7 +250,7 @@ export function RegisterPage() {
           <input
             type="email"
             placeholder="alex@university.edu"
-            value={form.email}
+            maxLength={254} aria-invalid={!!errors.email} value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
           {errors.email && <small className="field-error">{errors.email}</small>}
@@ -265,7 +262,7 @@ export function RegisterPage() {
             <input
               type="tel"
               placeholder="+1 555-0123"
-              value={form.phone}
+              maxLength={40} aria-invalid={!!errors.phone} value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </label>
@@ -274,7 +271,7 @@ export function RegisterPage() {
             <input
               type="text"
               placeholder="Computer Science"
-              value={form.department}
+              maxLength={120} aria-invalid={!!errors.department} value={form.department}
               onChange={(e) => setForm({ ...form, department: e.target.value })}
             />
           </label>
@@ -286,7 +283,7 @@ export function RegisterPage() {
             <input
               type={showPw ? 'text' : 'password'}
               placeholder="Minimum 6 characters"
-              value={form.password}
+              maxLength={100} aria-invalid={!!errors.password} value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
             <button
@@ -306,7 +303,7 @@ export function RegisterPage() {
           <input
             type={showPw ? 'text' : 'password'}
             placeholder="Re-enter password"
-            value={form.confirmPassword}
+            maxLength={100} aria-invalid={!!errors.confirmPassword} value={form.confirmPassword}
             onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
           />
           {errors.confirmPassword && <small className="field-error">{errors.confirmPassword}</small>}
