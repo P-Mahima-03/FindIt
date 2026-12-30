@@ -166,7 +166,7 @@ export default function Layout({ children }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          <div className="sidebar-section-label">{ROLE_LABELS[role] || 'Workspace'}</div>
+          <div className="sidebar-section-label">{ROLE_LABELS[role] || 'My Workspace'}</div>
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
