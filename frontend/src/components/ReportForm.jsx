@@ -1,4 +1,6 @@
+import {validateImage} from '../lib/image-validation.js';
 import React, { useEffect, useState } from 'react';
+import {localToday, validateReport} from '../lib/report-validation.js';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
 import { useToast } from '../context/ToastContext';
@@ -23,11 +25,19 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
     title: initialItem?.title || '',
     category: initialItem?.category || 'Electronics',
     location: initialItem?.location || '',
-    eventDate: initialItem?.eventDate || new Date().toISOString().slice(0, 10),
+    eventDate: initialItem?.eventDate || localToday(),
     description: initialItem?.description || '',
   });
+  const [categories, setCategories] = useState(CATEGORIES);
+  useEffect(() => {
+    let live=true;
+    api.getCategories().then(list => {if(live && Array.isArray(list))setCategories(list);}).catch(() => {});
+    return () => {live=false;};
+  }, []);
+  const categoryOptions = [...new Set([...categories, form.category].filter(Boolean))];
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(initialItem?.imageUrl ? resolveImageUrl(initialItem.imageUrl) : null);
+  useEffect(() => () => {if(previewUrl?.startsWith('blob:'))URL.revokeObjectURL(previewUrl);}, [previewUrl]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -49,31 +59,21 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select a valid image file (JPG, PNG, WEBP, GIF).');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be 5MB or smaller.');
-      return;
-    }
+    const error = validateImage(file);
+    if(error){toast.error(error);e.target.value='';return;}
     setImageFile(file);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
   const validate = () => {
-    const e = {};
-    if (form.title.trim().length < 3) e.title = 'Title must be at least 3 characters.';
-    if (form.location.trim().length < 2) e.location = 'Please enter a location.';
-    if (!form.eventDate) e.eventDate = 'Please select the date.';
-    if (form.description.trim().length < 10) e.description = 'Description must be at least 10 characters.';
+    const e = validateReport(form);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (submitting || !validate()) return;
 
     setSubmitting(true);
     try {
@@ -81,12 +81,18 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         ? await api.updateItem(initialItem.id, form)
         : await api.createItem(form);
 
+      let result = saved;
       if (imageFile) {
-        await api.uploadItemImage(saved.id, imageFile);
+        try { result = await api.uploadItemImage(saved.id, imageFile) || saved; }
+        catch {
+          toast.error('Report saved, but the photo upload failed. Edit your report to retry.');
+          onSaved?.(saved);
+          return;
+        }
       }
 
       toast.success(isEdit ? 'Report updated successfully.' : 'Report posted successfully!');
-      onSaved?.(saved);
+      onSaved?.(result);
     } catch (err) {
       if (err.fieldErrors) setErrors(err.fieldErrors);
       toast.error(err.message);
@@ -125,12 +131,13 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         <label className="field">
           <span>Category *</span>
           <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {CATEGORIES.map((cat) => (
+            {categoryOptions.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
             ))}
           </select>
+          {errors.category && <small className="field-error">{errors.category}</small>}
         </label>
       </div>
 
@@ -150,7 +157,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <span>Date *</span>
           <input
             type="date"
-            max={new Date().toISOString().slice(0, 10)}
+            max={localToday()}
             value={form.eventDate}
             onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
           />
