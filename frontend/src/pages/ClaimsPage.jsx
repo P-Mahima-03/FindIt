@@ -11,6 +11,7 @@ export default function ClaimsPage() {
   const [incoming, setIncoming] = useState([]);
   const [myClaims, setMyClaims] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState('');
   const [query,setQuery]=useState('');
   const [statusFilter,setStatusFilter]=useState('');
 
@@ -22,12 +23,13 @@ export default function ClaimsPage() {
 
   const loadClaims = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [inc, mine] = await Promise.all([api.getIncomingClaims(), api.getMyClaims()]);
       setIncoming(inc || []);
       setMyClaims(mine || []);
     } catch (err) {
-      toast.error(err.message || 'Could not load claims.');
+      setLoadError(err.message || 'Could not load claims.');
     } finally {
       setLoading(false);
     }
@@ -116,10 +118,12 @@ export default function ClaimsPage() {
       <div className="panel filters-panel"><div className="filter-controls"><input type="search" aria-label="Search claims" placeholder="Search claim, report or location" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Claim status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{['PENDING','APPROVED','REJECTED','DISPUTED'].map(s=><option key={s} value={s}>{s}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" onClick={()=>{setQuery('');setStatusFilter('');}}>Clear</button><span className="muted-xs">{activeList.length} of {sourceList.length} claims</span></div></div>
       {loading ? (
         <div className="panel skeleton-card" style={{ height: 260 }} />
+      ) : loadError ? (
+        <div className="panel empty-state" role="alert"><h3>Could not load claims</h3><p>{loadError}</p><button className="btn btn-primary" onClick={loadClaims}>Retry</button></div>
       ) : activeList.length === 0 ? (
         <div className="panel empty-state">
           <HandHeart size={32} className="muted-icon" />
-          <h3>{tab === 'incoming' ? 'No incoming claims yet' : 'No submitted claims yet'}</h3>
+          <h3>{sourceList.length ? 'No claims match your filters' : tab === 'incoming' ? 'No incoming claims yet' : 'No submitted claims yet'}</h3>
           <p>
             {tab === 'incoming'
               ? 'When someone claims one of your found items, their ownership proof will appear here.'
