@@ -73,6 +73,12 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void rejectsMismatchedImageContentType() {
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/jpeg", new byte[]{1});
+        assertThrows(ApiException.class, () -> service.storeImage(file));
+    }
+
+    @Test
     void storeImageRejectsInvalidFilename() {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "../photo.png", "image/png", "data".getBytes());
@@ -94,6 +100,12 @@ class FileStorageServiceTest {
     @Test
     void loadAsResourceRejectsInvalidFilename() {
         assertThrows(ApiException.class, () -> service.loadAsResource("../photo.png"));
+    }
+
+    @Test
+    void rejectsDirectoryAndBlankLookup() {
+        assertThrows(ApiException.class, () -> service.loadAsResource(""));
+        assertThrows(ApiException.class, () -> service.loadAsResource("."));
     }
 
     @Test

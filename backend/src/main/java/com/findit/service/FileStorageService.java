@@ -12,12 +12,16 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.*;
 import java.util.Set;
+import java.util.Map;
+import java.util.Locale;
+import java.io.InputStream;
 import java.util.UUID;
 
 @Service
 public class FileStorageService {
 
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
+    private static final Map<String,String> MIME_BY_EXT = Map.of("jpg","image/jpeg","jpeg","image/jpeg","png","image/png","webp","image/webp","gif","image/gif");
     private static final long MAX_BYTES = 5L * 1024 * 1024;
 
     private final Path rootDir;
@@ -52,34 +56,41 @@ public class FileStorageService {
         String ext = "";
         int dot = originalName.lastIndexOf('.');
         if (dot >= 0 && dot < originalName.length() - 1) {
-            ext = originalName.substring(dot + 1).toLowerCase();
+            ext = originalName.substring(dot + 1).toLowerCase(Locale.ROOT);
         }
         if (!ALLOWED_EXTENSIONS.contains(ext)) {
             throw ApiException.badRequest("Unsupported image format. Allowed: jpg, jpeg, png, webp, gif.");
         }
 
+        if (!MIME_BY_EXT.get(ext).equalsIgnoreCase(contentType)) {
+            throw ApiException.badRequest("Image content type does not match the file extension.");
+        }
         String filename = UUID.randomUUID() + "." + ext;
         Path target = this.rootDir.resolve(filename).normalize();
         if (!target.startsWith(this.rootDir)) {
             throw ApiException.badRequest("Invalid storage path.");
         }
 
-        try {
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+        try (InputStream input = file.getInputStream()) {
+            Files.copy(input, target);
             return filename;
         } catch (IOException ex) {
+            try { Files.deleteIfExists(target); } catch (IOException ignored) { }
             throw new IllegalStateException("Failed to save uploaded image.", ex);
         }
     }
 
     public Resource loadAsResource(String filename) {
-        if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+        if (filename == null || filename.isBlank() || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
             throw ApiException.badRequest("Invalid filename");
         }
         try {
             Path file = this.rootDir.resolve(filename).normalize();
             if (!file.startsWith(this.rootDir)) {
                 throw ApiException.badRequest("Invalid filename");
+            }
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+                throw ApiException.notFound("Image not found");
             }
             Resource resource = new UrlResource(file.toUri());
             if (!resource.exists() || !resource.isReadable()) {
