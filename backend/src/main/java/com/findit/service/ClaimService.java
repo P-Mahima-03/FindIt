@@ -47,7 +47,8 @@ public class ClaimService {
             throw ApiException.badRequest("Claims can only be submitted for found items.");
         }
         if (item.getStatus() == ItemStatus.CLAIMED || item.getStatus() == ItemStatus.HANDED_OVER
-                || item.getStatus() == ItemStatus.CLOSED || item.getStatus() == ItemStatus.RESTRICTED) {
+                || item.getStatus() == ItemStatus.CLOSED || item.getStatus() == ItemStatus.RESTRICTED
+                || item.getStatus() == ItemStatus.READY_FOR_HANDOVER) {
             throw ApiException.conflict("This item is not available for claims.");
         }
         if (itemService.isOwner(item, claimant)) {
@@ -61,6 +62,9 @@ public class ClaimService {
             throw ApiException.conflict("You have already submitted an active claim for this item.");
         }
 
+        if (req.proof() == null || req.proof().trim().length() < 10 || req.proof().trim().length() > 1200) {
+            throw ApiException.badRequest("Provide between 10 and 1200 characters of ownership proof.");
+        }
         Claim claim = new Claim();
         claim.setItem(item);
         claim.setClaimant(claimant);
@@ -187,6 +191,12 @@ public class ClaimService {
             throw ApiException.forbidden("You are not authorized to dispute this claim.");
         }
 
+        if (claim.isDisputed() || claim.getStatus() == ClaimStatus.HANDED_OVER) {
+            throw ApiException.conflict("This claim cannot be disputed again or after handover.");
+        }
+        if (req.reason() == null || req.reason().trim().length() < 5 || req.reason().trim().length() > 500) {
+            throw ApiException.badRequest("Provide between 5 and 500 characters of dispute reason.");
+        }
         claim.setDisputed(true);
         claim.setDisputeReason(req.reason().trim());
         claim.setDisputedAt(LocalDateTime.now());
