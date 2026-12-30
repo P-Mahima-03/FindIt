@@ -145,7 +145,7 @@ export default function ClaimsPage() {
               </div>
 
               <div className="claim-proof-box">
-                <span className="claim-proof-label">Ownership proof</span>
+                <span className="claim-proof-label">Ownership Evidence</span>
                 <p>{c.proof}</p>
               </div>
 
