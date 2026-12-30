@@ -182,7 +182,7 @@ export default function LandingPage() {
           </div>
           <div className="step-box">
             <b>02</b>
-            <h3>Verify ownership</h3>
+            <h3>Confirm item ownership</h3>
             <p>Provide specific details to confirm ownership and ensure each claim is properly verified.</p>
           </div>
           <div className="step-box">
