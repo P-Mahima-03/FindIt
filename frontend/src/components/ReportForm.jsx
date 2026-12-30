@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {localToday, validateReport} from '../lib/report-validation.js';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
 import { useToast } from '../context/ToastContext';
@@ -23,7 +24,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
     title: initialItem?.title || '',
     category: initialItem?.category || 'Electronics',
     location: initialItem?.location || '',
-    eventDate: initialItem?.eventDate || new Date().toISOString().slice(0, 10),
+    eventDate: initialItem?.eventDate || localToday(),
     description: initialItem?.description || '',
   });
   const [imageFile, setImageFile] = useState(null);
@@ -62,11 +63,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   };
 
   const validate = () => {
-    const e = {};
-    if (form.title.trim().length < 3) e.title = 'Title must be at least 3 characters.';
-    if (form.location.trim().length < 2) e.location = 'Please enter a location.';
-    if (!form.eventDate) e.eventDate = 'Please select the date.';
-    if (form.description.trim().length < 10) e.description = 'Description must be at least 10 characters.';
+    const e = validateReport(form);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -150,7 +147,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <span>Date *</span>
           <input
             type="date"
-            max={new Date().toISOString().slice(0, 10)}
+            max={localToday()}
             value={form.eventDate}
             onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
           />
