@@ -90,3 +90,16 @@ Open an item and select **Save report**. The Saved Reports dashboard is accessib
 from each role's sidebar; remove entries or refresh their current status.
 The shortlist is scoped to each user ID and stored on this browser, not synchronized
 to the backend. Report IDs (not report content) are saved locally.
+
+## Automated checks
+
+From the repository root:
+
+```powershell
+npm --prefix frontend run check
+npm --prefix frontend test
+npm --prefix frontend run build
+mvn -B -f backend/pom.xml test
+```
+
+GitHub Actions runs frontend and backend checks on pushes and pull requests.
