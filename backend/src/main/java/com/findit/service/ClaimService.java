@@ -62,6 +62,9 @@ public class ClaimService {
             throw ApiException.conflict("You have already submitted an active claim for this item.");
         }
 
+        if (req.proof() == null || req.proof().trim().length() < 10 || req.proof().trim().length() > 1200) {
+            throw ApiException.badRequest("Provide between 10 and 1200 characters of ownership proof.");
+        }
         Claim claim = new Claim();
         claim.setItem(item);
         claim.setClaimant(claimant);
