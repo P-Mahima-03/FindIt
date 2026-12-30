@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Ban, HandHeart, Inbox, Send, X } from 'lucide-react';
 import { api } from '../api';
+import {filterClaims} from '../lib/claim-filters.js';
 import { useToast } from '../context/ToastContext';
 import { StatusBadge, TypeBadge } from '../components/StatusBadge';
 
@@ -10,6 +11,9 @@ export default function ClaimsPage() {
   const [incoming, setIncoming] = useState([]);
   const [myClaims, setMyClaims] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState('');
+  const [query,setQuery]=useState('');
+  const [statusFilter,setStatusFilter]=useState('');
 
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
@@ -19,12 +23,13 @@ export default function ClaimsPage() {
 
   const loadClaims = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [inc, mine] = await Promise.all([api.getIncomingClaims(), api.getMyClaims()]);
       setIncoming(inc || []);
       setMyClaims(mine || []);
     } catch (err) {
-      toast.error(err.message || 'Could not load claims.');
+      setLoadError(err.message || 'Could not load claims.');
     } finally {
       setLoading(false);
     }
@@ -45,7 +50,8 @@ export default function ClaimsPage() {
 
   const submitReview = async (e) => {
     e.preventDefault();
-    if (!reviewTarget) return;
+    if (!reviewTarget || submitting) return;
+    if(reviewNote.trim().length>500){toast.error('Review note must be 500 characters or fewer.');return;}
     setSubmitting(true);
     try {
       await api.reviewClaim(reviewTarget.claim.id, reviewTarget.status, reviewNote.trim());
@@ -65,8 +71,9 @@ export default function ClaimsPage() {
 
   const submitDispute = async (e) => {
     e.preventDefault();
-    if (!disputeTarget || disputeReason.trim().length < 5) {
-      toast.error('Please provide a dispute reason (at least 5 characters).');
+    if(submitting)return;
+    if (!disputeTarget || disputeReason.trim().length < 5 || disputeReason.trim().length>500) {
+      toast.error('Please provide a dispute reason between 5 and 500 characters.');
       return;
     }
     setSubmitting(true);
@@ -84,7 +91,8 @@ export default function ClaimsPage() {
   };
 
   const pendingIncomingCount = incoming.filter((c) => c.status === 'PENDING').length;
-  const activeList = tab === 'incoming' ? incoming : myClaims;
+  const sourceList = tab === 'incoming' ? incoming : myClaims;
+  const activeList=filterClaims(sourceList,{query,status:statusFilter});
 
   return (
     <div className="dashboard-stack">
@@ -109,12 +117,15 @@ export default function ClaimsPage() {
         </button>
       </div>
 
+      <div className="panel filters-panel"><div className="filter-controls"><input type="search" aria-label="Search claims" placeholder="Search claim, report or location" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Claim status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{['PENDING','APPROVED','REJECTED','DISPUTED'].map(s=><option key={s} value={s}>{s}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" onClick={()=>{setQuery('');setStatusFilter('');}}>Clear</button><span className="muted-xs">{activeList.length} of {sourceList.length} claims</span></div></div>
       {loading ? (
         <div className="panel skeleton-card" style={{ height: 260 }} />
+      ) : loadError ? (
+        <div className="panel empty-state" role="alert"><h3>Could not load claims</h3><p>{loadError}</p><button className="btn btn-primary" onClick={loadClaims}>Retry</button></div>
       ) : activeList.length === 0 ? (
         <div className="panel empty-state">
           <HandHeart size={32} className="muted-icon" />
-          <h3>{tab === 'incoming' ? 'No incoming claims yet' : 'No submitted claims yet'}</h3>
+          <h3>{sourceList.length ? 'No claims match your filters' : tab === 'incoming' ? 'No incoming claims yet' : 'No submitted claims yet'}</h3>
           <p>
             {tab === 'incoming'
               ? 'When someone claims one of your found items, their ownership proof will appear here.'
@@ -194,9 +205,9 @@ export default function ClaimsPage() {
       )}
 
       {reviewTarget && (
-        <div className="modal-overlay" onClick={() => setReviewTarget(null)}>
-          <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitReview}>
-            <button type="button" className="modal-close" onClick={() => setReviewTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!submitting)setReviewTarget(null);}}>
+          <form className="modal modal-sm" role="dialog" aria-modal="true" aria-label="Claim action" onClick={(e) => e.stopPropagation()} onSubmit={submitReview}>
+            <button type="button" className="modal-close" aria-label="Close" disabled={submitting} onClick={() => {if(!submitting)setReviewTarget(null);}}>
               <X size={20} />
             </button>
             <h3 className="modal-heading">
@@ -210,13 +221,14 @@ export default function ClaimsPage() {
               <span>Review note (optional)</span>
               <textarea
                 rows={3}
+                maxLength={500}
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="Add a note for the claimant..."
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setReviewTarget(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!submitting)setReviewTarget(null);}}>
                 Cancel
               </button>
               <button
@@ -236,9 +248,9 @@ export default function ClaimsPage() {
       )}
 
       {disputeTarget && (
-        <div className="modal-overlay" onClick={() => setDisputeTarget(null)}>
-          <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={submitDispute}>
-            <button type="button" className="modal-close" onClick={() => setDisputeTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!submitting)setDisputeTarget(null);}}>
+          <form className="modal modal-sm" role="dialog" aria-modal="true" aria-label="Claim action" onClick={(e) => e.stopPropagation()} onSubmit={submitDispute}>
+            <button type="button" className="modal-close" aria-label="Close" disabled={submitting} onClick={() => {if(!submitting)setDisputeTarget(null);}}>
               <X size={20} />
             </button>
             <h3 className="modal-heading">Dispute Claim</h3>
@@ -251,13 +263,14 @@ export default function ClaimsPage() {
                 rows={3}
                 required
                 minLength={5}
+                maxLength={500}
                 value={disputeReason}
                 onChange={(e) => setDisputeReason(e.target.value)}
                 placeholder="Explain why a moderator should review this claim..."
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setDisputeTarget(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!submitting)setDisputeTarget(null);}}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
