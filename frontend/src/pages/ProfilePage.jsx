@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, Mail, Phone, Building2, Calendar } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import {validateProfile} from '../lib/profile-validation.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -162,6 +163,7 @@ export default function ProfilePage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Personal Report History</h3>
+            <button className="btn btn-secondary btn-sm" disabled={loading||!myItems.length} onClick={()=>downloadCsv('my-reports.csv',['ID','Title','Type','Status','Date'],myItems.map(i=>[i.id,i.title,i.type,i.status,i.eventDate]))}>Export reports</button>
             <span className="muted-xs">{myItems.length} total</span>
           </div>
           {loading ? (
