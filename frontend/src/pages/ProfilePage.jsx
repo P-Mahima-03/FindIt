@@ -52,8 +52,8 @@ export default function ProfilePage() {
         phone: form.phone.trim(),
         department: form.department.trim(),
       });
-      await refreshUser();
-      toast.success('Profile updated successfully.');
+      try {await refreshUser();toast.success('Profile updated successfully.');}
+      catch {toast.info('Profile saved. Reload the page to refresh account details.');}
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -151,7 +151,7 @@ export default function ProfilePage() {
               </label>
             </div>
             <div className="form-actions">
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={saving||loading}>
                 <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
