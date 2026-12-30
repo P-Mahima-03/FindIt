@@ -173,7 +173,7 @@ export default function LandingPage() {
         <section id="how" className="landing-steps">
           <div className="steps-intro">
             <div className="eyebrow">HOW IT WORKS</div>
-            <h2>Three simple steps to recover what matters.</h2>
+            <h2>Recover your lost belongings in three simple steps.</h2>
           </div>
           <div className="step-box">
             <b>01</b>
