@@ -10,7 +10,7 @@ export default function ReportItemPage() {
       <div className="panel panel-padded">
         <div className="panel-head">
           <div>
-            <h3>Item Details</h3>
+            <h3>Report Details</h3>
             <p className="muted-xs">
               Provide accurate details so the rightful owner or finder can easily verify the match.
             </p>
