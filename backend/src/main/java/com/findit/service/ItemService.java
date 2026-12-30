@@ -71,6 +71,7 @@ public class ItemService {
             String sortBy,
             String sortDir
     ) {
+        if(dateFrom!=null && dateTo!=null && dateFrom.isAfter(dateTo))throw ApiException.badRequest("Start date cannot be after end date.");
         Specification<Item> spec = (root, query, cb) -> cb.conjunction();
 
         if (type != null) {
