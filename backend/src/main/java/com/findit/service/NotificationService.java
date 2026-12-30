@@ -1,6 +1,10 @@
 package com.findit.service;
 
 import com.findit.dto.RoleDtos.NotificationDto;
+import com.findit.dto.ItemDtos.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import com.findit.exception.ApiException;
 import com.findit.model.Notification;
 import com.findit.model.User;
@@ -39,6 +43,13 @@ public class NotificationService {
                 .stream()
                 .map(NotificationDto::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<NotificationDto> history(User user, int page, int size) {
+        var request = PageRequest.of(Math.max(0,page), Math.min(100,Math.max(1,size)), Sort.by(Sort.Direction.DESC,"createdAt","id"));
+        Page<Notification> result=repo.findByUserId(user.getId(),request);
+        return new PageResponse<>(result.getContent().stream().map(NotificationDto::from).toList(),result.getNumber(),result.getSize(),result.getTotalElements(),result.getTotalPages(),result.isFirst(),result.isLast());
     }
 
     public long unreadCount(User user) {
