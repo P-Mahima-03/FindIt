@@ -14,6 +14,7 @@ import ItemsPage from './pages/ItemsPage';
 import ReportItemPage from './pages/ReportItemPage';
 import ClaimsPage from './pages/ClaimsPage';
 import ProfilePage from './pages/ProfilePage';
+import SavedReportsPage from './pages/SavedReportsPage';
 
 function LoadingScreen() {
   return (
@@ -103,6 +104,7 @@ export default function App() {
 
             {/* Shared Feature Pages */}
             <Route path="/items" element={<ProtectedRoute><ItemsPage /></ProtectedRoute>} />
+            <Route path="/saved" element={<ProtectedRoute><SavedReportsPage /></ProtectedRoute>} />
             <Route path="/my-reports" element={<ProtectedRoute><ItemsPage myOnly /></ProtectedRoute>} />
             <Route
               path="/report"
