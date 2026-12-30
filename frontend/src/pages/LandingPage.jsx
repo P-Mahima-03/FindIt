@@ -90,7 +90,7 @@ export default function LandingPage() {
             <div className="highlight-card">
               <ShieldCheck size={18} />
               <div>
-                <strong>Verified Ownership Claims</strong>
+                <strong>Trusted Ownership Verification</strong>
                 <span>Each claim is checked against supporting evidence to help return items to their rightful owners.</span>
               </div>
             </div>
