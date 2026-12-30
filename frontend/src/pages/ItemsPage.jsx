@@ -1,5 +1,5 @@
 import {filterPersonalReports,hasFilters} from '../lib/listing-filters.js';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -55,12 +55,15 @@ export default function ItemsPage({ myOnly = false }) {
     api.getCategories().then(setCategories).catch(() => {});
   }, []);
 
+  const requestVersion = useRef(0);
   const fetchItems = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
     try {
       if (myOnly) {
         let list = await api.getMyItems();
         list = filterPersonalReports(list, {q,type,category,status});
+        if (version !== requestVersion.current) return;
         setItems(list);
         setTotalElements(list.length);
         setTotalPages(1);
@@ -78,20 +81,21 @@ export default function ItemsPage({ myOnly = false }) {
           sortBy,
           sortDir,
         });
+        if (version !== requestVersion.current) return;
         setItems(res.content || []);
         setTotalPages(Math.max(1, res.totalPages || 1));
         setTotalElements(res.totalElements || 0);
       }
     } catch (err) {
-      toast.error(err.message || 'Could not load reports.');
+      if (version === requestVersion.current) toast.error(err.message || 'Could not load reports.');
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }, [myOnly, q, type, category, status, locationFilter, dateFrom, sort, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchItems, q ? 260 : 0);
-    return () => clearTimeout(timer);
+    return () => {clearTimeout(timer);requestVersion.current++;};
   }, [fetchItems]);
 
   // Open specific item via query param ?open=<id>
