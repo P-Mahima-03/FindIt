@@ -74,7 +74,7 @@ export default function LandingPage() {
                 className="btn btn-cream"
                 onClick={() => navigate(user ? '/items' : '/login')}
               >
-                Browse Listings
+                Explore Listings
               </button>
             </div>
           </div>
