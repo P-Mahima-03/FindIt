@@ -107,7 +107,7 @@ export default function LandingPage() {
         <section id="recent" className="landing-section">
           <div className="section-heading-row">
             <div>
-              <div className="eyebrow">LIVE BOARD</div>
+              <div className="eyebrow">COMMUNITY BOARD</div>
               <h2>Recent community reports</h2>
             </div>
             <Link to={user ? '/items' : '/login'} className="btn btn-secondary btn-sm">
