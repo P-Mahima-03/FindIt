@@ -200,7 +200,7 @@ export default function LandingPage() {
             find<span>it</span>
           </span>
         </div>
-        <span>Built for safe, trustworthy item recovery.</span>
+        <span>Helping communities reconnect people with their lost belongings.</span>
         <span>© {new Date().getFullYear()} FindIt</span>
       </footer>
     </div>
