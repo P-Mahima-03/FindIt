@@ -37,26 +37,33 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.login({ email, password });
-    setToken(res.token);
+    generation.current++;
+    if(!setToken(res.token))throw new Error('Browser storage is unavailable. Enable storage and try again.');
     setUser(res.user);
+    setLoading(false);
     return res.user;
   };
 
   const register = async (payload) => {
     const res = await api.register(payload);
-    setToken(res.token);
+    generation.current++;
+    if(!setToken(res.token))throw new Error('Account created, but browser storage is unavailable. Enable storage and sign in.');
     setUser(res.user);
+    setLoading(false);
     return res.user;
   };
 
   const logout = () => {
+    generation.current++;
     setToken(null);
+    setLoading(false);
     setUser(null);
   };
 
   const refreshUser = async () => {
+    const request=generation.current;
     const me = await api.me();
-    setUser(me);
+    if(request===generation.current)setUser(me);
     return me;
   };
 
