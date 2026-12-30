@@ -108,7 +108,7 @@ export default function LandingPage() {
           <div className="section-heading-row">
             <div>
               <div className="eyebrow">COMMUNITY BOARD</div>
-              <h2>Latest community reports</h2>
+              <h2>Recent community reports</h2>
             </div>
             <Link to={user ? '/items' : '/login'} className="btn btn-secondary btn-sm">
               Explore all reports <ArrowUpRight size={15} />
