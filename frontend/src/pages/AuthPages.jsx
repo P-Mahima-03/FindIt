@@ -76,6 +76,7 @@ export function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if(loading)return;
     setError('');
     if (!email.trim() || !password) {
       setError('Please enter both your email and password.');
@@ -83,7 +84,7 @@ export function LoginPage() {
     }
     setLoading(true);
     try {
-      const u = await login(email.trim(), password);
+      const u = await login(email.trim().toLowerCase(), password);
       toast.success(`Welcome back, ${u.fullName}!`);
       navigate(getRoleHome(u.role));
     } catch (err) {
