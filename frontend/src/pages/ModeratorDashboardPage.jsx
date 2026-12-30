@@ -81,6 +81,7 @@ export default function ModeratorDashboardPage() {
 
   const submitModeration = async (e) => {
     e.preventDefault();
+    if(saving)return;
     if (!modTarget || modReason.trim().length < 5) {
       toast.error('Please provide at least 5 characters of moderation feedback.');
       return;
@@ -101,6 +102,7 @@ export default function ModeratorDashboardPage() {
 
   const submitDisputeResolution = async (e) => {
     e.preventDefault();
+    if(saving)return;
     if (!disputeTarget || disputeNote.trim().length < 5) {
       toast.error('Please provide moderation feedback for this resolution.');
       return;
