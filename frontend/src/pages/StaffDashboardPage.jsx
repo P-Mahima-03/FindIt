@@ -21,6 +21,7 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { api } from '../api';
+import {normalizeHandover} from '../lib/handover-input.js';
 import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
 import { StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -130,13 +131,14 @@ export default function StaffDashboardPage() {
 
   const handleHandover = async (e) => {
     e.preventDefault();
-    if (!handoverTarget) return;
+    if (!handoverTarget || saving) return;
     setSaving(true);
     try {
+      const payload=normalizeHandover(handoverForm);
       if (handoverTarget.mode === 'claim') {
-        await api.staffHandoverClaim(handoverTarget.target.id, handoverForm);
+        await api.staffHandoverClaim(handoverTarget.target.id, payload);
       } else {
-        await api.staffHandoverItem(handoverTarget.target.id, handoverForm);
+        await api.staffHandoverItem(handoverTarget.target.id, payload);
       }
       toast.success('Handover completed and recorded.');
       setHandoverTarget(null);
@@ -594,6 +596,7 @@ export default function StaffDashboardPage() {
               <span>Recipient full name *</span>
               <input
                 required
+                maxLength={120}
                 value={handoverForm.recipientName}
                 onChange={(e) => setHandoverForm({ ...handoverForm, recipientName: e.target.value })}
               />
@@ -602,6 +605,7 @@ export default function StaffDashboardPage() {
               <span>Recipient email</span>
               <input
                 type="email"
+                maxLength={180}
                 value={handoverForm.recipientEmail}
                 onChange={(e) => setHandoverForm({ ...handoverForm, recipientEmail: e.target.value })}
               />
@@ -611,6 +615,7 @@ export default function StaffDashboardPage() {
               <input
                 required
                 placeholder="e.g. STU-2026-0419"
+                maxLength={80}
                 value={handoverForm.studentIdNumber}
                 onChange={(e) => setHandoverForm({ ...handoverForm, studentIdNumber: e.target.value })}
               />
@@ -619,6 +624,7 @@ export default function StaffDashboardPage() {
               <span>Handover notes</span>
               <textarea
                 rows={2}
+                maxLength={500}
                 value={handoverForm.handoverNote}
                 onChange={(e) => setHandoverForm({ ...handoverForm, handoverNote: e.target.value })}
               />
