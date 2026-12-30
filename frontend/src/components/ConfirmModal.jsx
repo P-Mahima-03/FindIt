@@ -23,9 +23,12 @@ export default function ConfirmModal({
   if (!open) return null;
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-sm" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={messageId} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close" onClick={onCancel} aria-label="Close">
+    <div className="modal-overlay" onClick={loading?undefined:onCancel}>
+      <div className="modal modal-sm" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={messageId} onClick={(e) => e.stopPropagation()} onKeyDown={e=>{
+        if(e.key==="Escape"&&!loading){e.preventDefault();onCancel?.();}
+        if(e.key==="Tab"){const controls=[...dialogRef.current.querySelectorAll("button:not(:disabled)")];if(!controls.length)return;const first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+      }}>
+        <button type="button" className="modal-close" onClick={onCancel} disabled={loading} aria-label="Close">
           <X size={20} />
         </button>
         <div className="confirm-head">
