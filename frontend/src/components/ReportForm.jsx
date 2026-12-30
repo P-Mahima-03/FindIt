@@ -131,6 +131,8 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <input
             type="text"
             placeholder="e.g., Silver MacBook Pro 14"
+            maxLength={160}
+            aria-invalid={!!errors.title}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
@@ -156,6 +158,8 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <input
             type="text"
             placeholder="e.g., Central Library, 2nd Floor"
+            maxLength={200}
+            aria-invalid={!!errors.location}
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
           />
@@ -179,10 +183,13 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         <textarea
           rows={4}
           placeholder="Include color, brand, unique marks, stickers, or where exactly it was seen..."
+          maxLength={1500}
+          aria-invalid={!!errors.description}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
         {errors.description && <small className="field-error">{errors.description}</small>}
+        <small className="muted-xs">{form.description.length}/1500 characters</small>
       </label>
 
       <div className="field">
