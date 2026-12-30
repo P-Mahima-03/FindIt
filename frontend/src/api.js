@@ -1,3 +1,4 @@
+import {buildQuery} from './lib/query.js';
 import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
 const API_ORIGIN = normalizeOrigin(import.meta.env?.VITE_API_ORIGIN);
 export const API_BASE = `${API_ORIGIN}/api`;
@@ -74,15 +75,6 @@ export async function apiFetch(path, options = {}) {
   }
 
   return payload;
-}
-
-function buildQuery(params = {}) {
-  const qs = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') qs.set(k, v);
-  });
-  const query = qs.toString();
-  return query ? `?${query}` : '';
 }
 
 export const api = {
