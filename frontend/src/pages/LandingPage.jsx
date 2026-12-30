@@ -188,7 +188,7 @@ export default function LandingPage() {
           <div className="step-box">
             <b>03</b>
             <h3>Reconnect safely</h3>
-            <p>Reporters review and approve claims, automatically updating item recovery status.</p>
+            <p>Review and approve ownership claims to keep item recovery information accurate and up to date.</p>
           </div>
         </section>
       </main>
