@@ -191,6 +191,9 @@ public class ClaimService {
             throw ApiException.forbidden("You are not authorized to dispute this claim.");
         }
 
+        if (claim.isDisputed() || claim.getStatus() == ClaimStatus.HANDED_OVER) {
+            throw ApiException.conflict("This claim cannot be disputed again or after handover.");
+        }
         if (req.reason() == null || req.reason().trim().length() < 5 || req.reason().trim().length() > 500) {
             throw ApiException.badRequest("Provide between 5 and 500 characters of dispute reason.");
         }
