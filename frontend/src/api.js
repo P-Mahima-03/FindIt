@@ -1,4 +1,8 @@
-const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || 'http://localhost:8080';
+import {decodeResponse} from './lib/api-response.js';
+import {requestHeaders} from './lib/api-headers.js';
+import {buildQuery} from './lib/query.js';
+import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
+const API_ORIGIN = normalizeOrigin(import.meta.env?.VITE_API_ORIGIN);
 export const API_BASE = `${API_ORIGIN}/api`;
 
 const TOKEN_KEY = 'findit_token';
@@ -13,9 +17,7 @@ export function setToken(token) {
 }
 
 export function resolveImageUrl(imageUrl) {
-  if (!imageUrl) return null;
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl;
-  return `${API_ORIGIN}${imageUrl}`;
+  return resolveImage(API_ORIGIN, imageUrl);
 }
 
 export function getRoleHome(role) {
@@ -33,57 +35,14 @@ export function getRoleHome(role) {
 
 export async function apiFetch(path, options = {}) {
   const token = getToken();
-  const isFormData = options.body instanceof FormData;
-
-  const headers = {
-    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {}),
-  };
+  const headers = requestHeaders(options, token);
 
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
   });
 
-  if (response.status === 204) {
-    return null;
-  }
-
-  let payload = null;
-  const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
-  } else {
-    try {
-      const text = await response.text();
-      payload = text ? { message: text } : null;
-    } catch {
-      payload = null;
-    }
-  }
-
-  if (!response.ok) {
-    const err = new Error(payload?.message || `Request failed (${response.status})`);
-    err.status = response.status;
-    err.fieldErrors = payload?.fieldErrors || null;
-    throw err;
-  }
-
-  return payload;
-}
-
-function buildQuery(params = {}) {
-  const qs = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') qs.set(k, v);
-  });
-  const query = qs.toString();
-  return query ? `?${query}` : '';
+  return decodeResponse(response);
 }
 
 export const api = {
