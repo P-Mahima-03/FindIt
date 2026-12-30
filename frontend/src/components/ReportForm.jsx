@@ -73,7 +73,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (submitting || !validate()) return;
 
     setSubmitting(true);
     try {
@@ -81,12 +81,18 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         ? await api.updateItem(initialItem.id, form)
         : await api.createItem(form);
 
+      let result = saved;
       if (imageFile) {
-        await api.uploadItemImage(saved.id, imageFile);
+        try { result = await api.uploadItemImage(saved.id, imageFile) || saved; }
+        catch {
+          toast.error('Report saved, but the photo upload failed. Edit your report to retry.');
+          onSaved?.(saved);
+          return;
+        }
       }
 
       toast.success(isEdit ? 'Report updated successfully.' : 'Report posted successfully!');
-      onSaved?.(saved);
+      onSaved?.(result);
     } catch (err) {
       if (err.fieldErrors) setErrors(err.fieldErrors);
       toast.error(err.message);
