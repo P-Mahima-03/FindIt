@@ -332,7 +332,7 @@ export default function ItemsPage({ myOnly = false }) {
               <article key={item.id} className="item-card" role="button" tabIndex={0} aria-label={'View report '+item.title} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedItem(item);}}} onClick={() => setSelectedItem(item)}>
                 {img ? (
                   <div className="item-card-img">
-                    <img src={img} alt={item.title} />
+                    <img src={img} alt={item.title} loading="lazy" decoding="async" />
                   </div>
                 ) : (
                   <div className="item-card-img placeholder">
@@ -396,7 +396,7 @@ export default function ItemsPage({ myOnly = false }) {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className="row-clickable" onClick={() => setSelectedItem(item)}>
+                  <tr key={item.id} className="row-clickable" tabIndex={0} onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')setSelectedItem(item);}} onClick={() => setSelectedItem(item)}>
                     <td>
                       <div className="table-title">{item.title}</div>
                       <div className="muted-xs">#FI-{String(item.id).padStart(4, '0')} · {item.reporterName}</div>
