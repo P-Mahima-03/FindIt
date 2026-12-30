@@ -98,7 +98,7 @@ export default function LandingPage() {
               <CheckCircle2 size={18} />
               <div>
                 <strong>Live Recovery Tracking</strong>
-                <span>Instant status updates, activity history, and admin oversight.</span>
+                <span>Track report progress through status updates, activity history, and administrator review.</span>
               </div>
             </div>
           </div>
