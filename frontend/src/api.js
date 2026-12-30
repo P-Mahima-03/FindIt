@@ -1,3 +1,4 @@
+import {requestHeaders} from './lib/api-headers.js';
 import {buildQuery} from './lib/query.js';
 import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
 const API_ORIGIN = normalizeOrigin(import.meta.env?.VITE_API_ORIGIN);
@@ -33,13 +34,7 @@ export function getRoleHome(role) {
 
 export async function apiFetch(path, options = {}) {
   const token = getToken();
-  const isFormData = options.body instanceof FormData;
-
-  const headers = {
-    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {}),
-  };
+  const headers = requestHeaders(options, token);
 
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
