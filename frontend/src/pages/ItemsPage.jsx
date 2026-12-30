@@ -31,6 +31,7 @@ export default function ItemsPage({ myOnly = false }) {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [viewMode, setViewMode] = useState('grid');
 
   // Filters & pagination
@@ -59,6 +60,7 @@ export default function ItemsPage({ myOnly = false }) {
   const fetchItems = useCallback(async () => {
     const version = ++requestVersion.current;
     setLoading(true);
+    setLoadError('');
     try {
       if (myOnly) {
         let list = await api.getMyItems();
@@ -87,7 +89,7 @@ export default function ItemsPage({ myOnly = false }) {
         setTotalElements(res.totalElements || 0);
       }
     } catch (err) {
-      if (version === requestVersion.current) toast.error(err.message || 'Could not load reports.');
+      if (version === requestVersion.current) setLoadError(err.message || 'Could not load reports.');
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
@@ -293,6 +295,8 @@ export default function ItemsPage({ myOnly = false }) {
             <div key={n} className="item-card skeleton-card" style={{ height: 280 }} />
           ))}
         </div>
+      ) : loadError ? (
+        <div className="panel empty-state" role="alert"><h3>Unable to load reports</h3><p>{loadError}</p><button type="button" className="btn btn-primary" onClick={fetchItems}>Try again</button></div>
       ) : items.length === 0 ? (
         <div className="panel empty-state">
           <h3>No matching reports</h3>
