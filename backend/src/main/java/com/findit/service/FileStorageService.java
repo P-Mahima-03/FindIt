@@ -81,13 +81,16 @@ public class FileStorageService {
     }
 
     public Resource loadAsResource(String filename) {
-        if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+        if (filename == null || filename.isBlank() || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
             throw ApiException.badRequest("Invalid filename");
         }
         try {
             Path file = this.rootDir.resolve(filename).normalize();
             if (!file.startsWith(this.rootDir)) {
                 throw ApiException.badRequest("Invalid filename");
+            }
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+                throw ApiException.notFound("Image not found");
             }
             Resource resource = new UrlResource(file.toUri());
             if (!resource.exists() || !resource.isReadable()) {

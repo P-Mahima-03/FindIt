@@ -103,6 +103,12 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void rejectsDirectoryAndBlankLookup() {
+        assertThrows(ApiException.class, () -> service.loadAsResource(""));
+        assertThrows(ApiException.class, () -> service.loadAsResource("."));
+    }
+
+    @Test
     void loadAsResourceRejectsMissingImage() {
         assertThrows(ApiException.class, () -> service.loadAsResource("missing.png"));
     }
