@@ -58,7 +58,7 @@ export default function LandingPage() {
               <em>Let's help you find it.</em>
             </h1>
             <p>
-              FindIt helps communities reunite people with lost belongings through trusted reports, photo evidence,
+              FindIt brings communities together to recover lost belongings through trusted reports, photo evidence,
               secure ownership claims, and timely moderation.
             </p>
             <div className="hero-cta-row">
