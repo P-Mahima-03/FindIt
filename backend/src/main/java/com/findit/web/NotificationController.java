@@ -1,6 +1,7 @@
 package com.findit.web;
 
 import com.findit.dto.RoleDtos.NotificationDto;
+import com.findit.dto.ItemDtos.PageResponse;
 import com.findit.security.CurrentUser;
 import com.findit.service.NotificationService;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,11 @@ public class NotificationController {
     @GetMapping
     public List<NotificationDto> list() {
         return notificationService.getMyNotifications(currentUser.require());
+    }
+
+    @GetMapping("/history")
+    public PageResponse<NotificationDto> history(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size) {
+        return notificationService.history(currentUser.require(),page,size);
     }
 
     @GetMapping("/unread-count")

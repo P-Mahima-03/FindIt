@@ -138,16 +138,8 @@ class NotificationServiceTest {
     @Test
     void markAllReadUpdatesOnlyUnreadNotifications() {
         User user = user(1L);
-        Notification unread = notification(5L, user, false);
-        Notification alreadyRead = notification(6L, user, true);
-
-        when(repo.findTop20ByUserIdOrderByCreatedAtDesc(1L))
-                .thenReturn(List.of(unread, alreadyRead));
-
         service.markAllRead(user);
-
-        assertTrue(unread.isRead());
-        assertTrue(alreadyRead.isRead());
-        verify(repo, times(1)).save(unread);
+        verify(repo).markAllUnreadAsRead(1L);
+        verify(repo, never()).save(any(Notification.class));
     }
 }
