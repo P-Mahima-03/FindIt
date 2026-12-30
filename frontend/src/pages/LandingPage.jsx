@@ -178,7 +178,7 @@ export default function LandingPage() {
           <div className="step-box">
             <b>01</b>
             <h3>Report an item</h3>
-            <p>Post a lost or found item with clear details, category, date, location, and an optional photo.</p>
+            <p>Create a lost or found report with item details, category, date, location, and an optional photo.</p>
           </div>
           <div className="step-box">
             <b>02</b>
