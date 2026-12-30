@@ -4,6 +4,8 @@ import {localToday, validateReport} from '../lib/report-validation.js';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
 import { useToast } from '../context/ToastContext';
+import {useAuth} from '../context/AuthContext';
+import {loadDraft,storeDraft,clearDraft} from '../lib/report-drafts.js';
 
 const CATEGORIES = [
   'Electronics',
@@ -18,6 +20,7 @@ const CATEGORIES = [
 
 export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const toast = useToast();
+  const {user}=useAuth();
   const isEdit = Boolean(initialItem);
 
   const [form, setForm] = useState({
@@ -28,6 +31,10 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
     eventDate: initialItem?.eventDate || localToday(),
     description: initialItem?.description || '',
   });
+  const [draft,setDraft]=useState(()=>!isEdit&&user?loadDraft(localStorage,user.id):null);
+  const saveDraft=()=>{try{setDraft(storeDraft(localStorage,user.id,form));toast.success('Draft saved on this browser.');}catch{toast.error('Unable to save draft.');}};
+  const restoreDraft=()=>{if(draft){setForm(draft);setErrors({});}};
+  const discardDraft=()=>{try{clearDraft(localStorage,user.id);setDraft(null);}catch{toast.error('Unable to clear stored draft.');}};
   const [categories, setCategories] = useState(CATEGORIES);
   useEffect(() => {
     let live=true;
@@ -81,6 +88,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         ? await api.updateItem(initialItem.id, form)
         : await api.createItem(form);
 
+      if(!isEdit&&user){try{clearDraft(localStorage,user.id);setDraft(null);}catch{/* Report is already saved. */}}
       let result = saved;
       if (imageFile) {
         try { result = await api.uploadItemImage(saved.id, imageFile) || saved; }
@@ -103,6 +111,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
 
   return (
     <form className="report-form" onSubmit={handleSubmit} noValidate>
+      {!isEdit&&user&&<div className="filter-controls"><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={saveDraft}>Save draft</button>{draft&&<><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={restoreDraft}>Restore draft</button><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={discardDraft}>Discard saved draft</button></>}<span className="muted-xs">Drafts store text on this browser, not uploaded photos.</span></div>}
       <div className="type-toggle-row">
         {['LOST', 'FOUND'].map((t) => (
           <button
@@ -122,6 +131,8 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <input
             type="text"
             placeholder="e.g., Silver MacBook Pro 14"
+            maxLength={160}
+            aria-invalid={!!errors.title}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
@@ -147,6 +158,8 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
           <input
             type="text"
             placeholder="e.g., Central Library, 2nd Floor"
+            maxLength={200}
+            aria-invalid={!!errors.location}
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
           />
@@ -170,10 +183,13 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         <textarea
           rows={4}
           placeholder="Include color, brand, unique marks, stickers, or where exactly it was seen..."
+          maxLength={1500}
+          aria-invalid={!!errors.description}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
         {errors.description && <small className="field-error">{errors.description}</small>}
+        <small className="muted-xs">{form.description.length}/1500 characters</small>
       </label>
 
       <div className="field">
