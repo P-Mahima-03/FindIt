@@ -87,7 +87,7 @@ export default function StaffDashboardPage() {
 
   const handleVerify = async (e) => {
     e.preventDefault();
-    if (!verifyTarget) return;
+    if (!verifyTarget || saving) return;
     setSaving(true);
     try {
       await api.staffVerifyItem(verifyTarget.id, verifyNotes.trim());
@@ -104,7 +104,7 @@ export default function StaffDashboardPage() {
 
   const handleStatusUpdate = async (e) => {
     e.preventDefault();
-    if (!statusTarget) return;
+    if (!statusTarget || saving) return;
     setSaving(true);
     try {
       await api.staffUpdateItemStatus(statusTarget.id, nextStatus, statusNotes.trim());
@@ -151,6 +151,8 @@ export default function StaffDashboardPage() {
   };
 
   const handleReviewClaim = async (claimId, status) => {
+    if(saving)return;
+    setSaving(true);
     try {
       await api.staffReviewClaim(
         claimId,
@@ -163,7 +165,7 @@ export default function StaffDashboardPage() {
       loadAll();
     } catch (err) {
       toast.error(err.message);
-    }
+    } finally {setSaving(false);}
   };
 
   const chartData = stats
@@ -476,14 +478,14 @@ export default function StaffDashboardPage() {
                           <button
                             type="button"
                             className="btn btn-primary btn-xs"
-                            onClick={() => handleReviewClaim(c.id, 'APPROVED')}
+                            disabled={saving} onClick={() => handleReviewClaim(c.id, 'APPROVED')}
                           >
                             <Check size={13} /> Approve
                           </button>
                           <button
                             type="button"
                             className="btn btn-danger-outline btn-xs"
-                            onClick={() => handleReviewClaim(c.id, 'REJECTED')}
+                            disabled={saving} onClick={() => handleReviewClaim(c.id, 'REJECTED')}
                           >
                             <Ban size={13} /> Reject
                           </button>
@@ -528,9 +530,9 @@ export default function StaffDashboardPage() {
 
       {/* Verify Modal */}
       {verifyTarget && (
-        <div className="modal-overlay" onClick={() => setVerifyTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setVerifyTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleVerify}>
-            <button type="button" className="modal-close" onClick={() => setVerifyTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setVerifyTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Verify Item</h3>
             <p className="muted-sm">Confirm receipt & accuracy of <strong>{verifyTarget.title}</strong>.</p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -543,7 +545,7 @@ export default function StaffDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setVerifyTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setVerifyTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Verifying...' : 'Confirm Verification'}
               </button>
@@ -554,9 +556,9 @@ export default function StaffDashboardPage() {
 
       {/* Status Update Modal */}
       {statusTarget && (
-        <div className="modal-overlay" onClick={() => setStatusTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setStatusTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleStatusUpdate}>
-            <button type="button" className="modal-close" onClick={() => setStatusTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setStatusTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Update Item Status</h3>
             <p className="muted-sm">Item: <strong>{statusTarget.title}</strong> (current: {statusTarget.status})</p>
             <label className="field" style={{ marginTop: 14 }}>
@@ -574,7 +576,7 @@ export default function StaffDashboardPage() {
               <textarea rows={2} value={statusNotes} onChange={(e) => setStatusNotes(e.target.value)} />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setStatusTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setStatusTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Updating...' : 'Update Status'}
               </button>
@@ -585,9 +587,9 @@ export default function StaffDashboardPage() {
 
       {/* Handover Modal */}
       {handoverTarget && (
-        <div className="modal-overlay" onClick={() => setHandoverTarget(null)}>
+        <div className="modal-overlay" onClick={() => {if(!saving)setHandoverTarget(null);}}>
           <form className="modal modal-sm" onClick={(e) => e.stopPropagation()} onSubmit={handleHandover}>
-            <button type="button" className="modal-close" onClick={() => setHandoverTarget(null)}><X size={20} /></button>
+            <button type="button" className="modal-close" onClick={() => {if(!saving)setHandoverTarget(null);}}><X size={20} /></button>
             <h3 className="modal-heading">Record Item Handover</h3>
             <p className="muted-sm">
               Item: <strong>{handoverTarget.mode === 'claim' ? handoverTarget.target.itemTitle : handoverTarget.target.title}</strong>
@@ -630,7 +632,7 @@ export default function StaffDashboardPage() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setHandoverTarget(null)}>Cancel</button>
+              <button type="button" className="btn btn-secondary" onClick={() => {if(!saving)setHandoverTarget(null);}}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Recording...' : 'Complete Handover'}
               </button>
