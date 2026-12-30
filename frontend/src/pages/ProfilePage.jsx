@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, Mail, Phone, Building2, Calendar } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
+import {validateProfile} from '../lib/profile-validation.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -21,25 +23,26 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([api.getProfile(), api.getMyItems(), api.getMyClaims()])
-      .then(([profile, items, claims]) => {
-        setForm({
-          fullName: profile.fullName || '',
-          phone: profile.phone || '',
-          department: profile.department || '',
-        });
-        setMyItems(items || []);
-        setMyClaims(claims || []);
-      })
-      .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const [historyError,setHistoryError]=useState('');
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let live=true;setLoading(true);setHistoryError('');
+    Promise.allSettled([api.getProfile(),api.getMyItems(),api.getMyClaims()]).then(([profile,items,claims])=>{
+      if(!live)return;
+      if(profile.status==='fulfilled'){const v=profile.value;setForm({fullName:v.fullName||'',phone:v.phone||'',department:v.department||''});}
+      if(items.status==='fulfilled')setMyItems(items.value||[]);
+      if(claims.status==='fulfilled')setMyClaims(claims.value||[]);
+      if([profile,items,claims].some(v=>v.status==='rejected'))setHistoryError('Some profile data could not be loaded.');
+    }).finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  },[revision]);
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (form.fullName.trim().length < 2) {
-      toast.error('Full name must be at least 2 characters.');
+    if(saving)return;
+    const errors=validateProfile(form);
+    if (Object.keys(errors).length) {
+      toast.error(Object.values(errors)[0]);
       return;
     }
     setSaving(true);
@@ -49,8 +52,8 @@ export default function ProfilePage() {
         phone: form.phone.trim(),
         department: form.department.trim(),
       });
-      await refreshUser();
-      toast.success('Profile updated successfully.');
+      try {await refreshUser();toast.success('Profile updated successfully.');}
+      catch {toast.info('Profile saved. Reload the page to refresh account details.');}
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -67,6 +70,7 @@ export default function ProfilePage() {
 
   return (
     <div className="dashboard-stack">
+      {historyError&&<div role="alert" className="panel panel-padded">{historyError} <button className="btn btn-secondary btn-sm" onClick={()=>setRevision(n=>n+1)}>Retry</button></div>}
       <div className="profile-grid">
         <div className="panel profile-summary-card">
           <div className="profile-avatar-lg">{initials}</div>
@@ -115,6 +119,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
+                maxLength={120}
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               />
@@ -129,6 +134,7 @@ export default function ProfilePage() {
                 <input
                   type="tel"
                   placeholder="+1 555-0123"
+                  maxLength={40}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
@@ -138,13 +144,14 @@ export default function ProfilePage() {
                 <input
                   type="text"
                   placeholder="Computer Science"
+                  maxLength={120}
                   value={form.department}
                   onChange={(e) => setForm({ ...form, department: e.target.value })}
                 />
               </label>
             </div>
             <div className="form-actions">
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={saving||loading}>
                 <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
@@ -156,6 +163,7 @@ export default function ProfilePage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Personal Report History</h3>
+            <button className="btn btn-secondary btn-sm" disabled={loading||!myItems.length} onClick={()=>downloadCsv('my-reports.csv',['ID','Title','Type','Status','Date'],myItems.map(i=>[i.id,i.title,i.type,i.status,i.eventDate]))}>Export reports</button>
             <span className="muted-xs">{myItems.length} total</span>
           </div>
           {loading ? (
