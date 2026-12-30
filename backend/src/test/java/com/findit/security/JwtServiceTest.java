@@ -63,6 +63,13 @@ class JwtServiceTest {
     }
 
     @Test
+    void rejectsSignedTokenWithoutExpiration() {
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        String token = Jwts.builder().subject("user@test.com").signWith(key).compact();
+        assertFalse(service().isValid(token));
+    }
+
+    @Test
     void getExpirationMsReturnsConfiguredDuration() {
         assertEquals(3600000L, service().getExpirationMs());
     }
