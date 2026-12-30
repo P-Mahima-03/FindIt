@@ -67,7 +67,7 @@ export default function LandingPage() {
                 className="btn btn-primary"
                 onClick={() => navigate(user ? '/report' : '/register')}
               >
-                {user ? 'Post a Report' : 'Get Started Free'} <ArrowUpRight size={16} />
+                {user ? 'Post a Report' : 'Create Account'} <ArrowUpRight size={16} />
               </button>
               <button
                 type="button"
