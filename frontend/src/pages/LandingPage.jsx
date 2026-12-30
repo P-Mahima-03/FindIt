@@ -58,8 +58,8 @@ export default function LandingPage() {
               <em>Let's bring it back.</em>
             </h1>
             <p>
-              FindIt connects people with lost belongings through verified reporting, photo evidence,
-              secure ownership claims, and real-time moderation.
+              FindIt helps communities reunite people with lost belongings through trusted reports, photo evidence,
+              secure ownership claims, and timely moderation.
             </p>
             <div className="hero-cta-row">
               <button
