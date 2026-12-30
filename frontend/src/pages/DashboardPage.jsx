@@ -104,6 +104,7 @@ export default function DashboardPage() {
           <button type="button" className="btn btn-cream btn-sm" onClick={() => navigate('/claims')}>
             Review Claims
           </button>
+          <Link className="btn btn-cream btn-sm" to="/matches">Find matches</Link>
           <button type="button" className="btn btn-outline-light btn-sm" onClick={() => navigate('/items')}>
             Browse Board <ArrowUpRight size={15} />
           </button>

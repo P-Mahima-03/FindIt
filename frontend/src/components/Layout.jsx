@@ -27,6 +27,7 @@ const PAGE_TITLES = {
   '/moderator': { title: 'Moderation Center', subtitle: 'Review flagged reports, duplicates, and disputed claims' },
   '/admin': { title: 'Admin Console', subtitle: 'Platform analytics, user roles, categories, and audit logs' },
   '/items': { title: 'Browse Reports', subtitle: 'Search and filter lost & found listings' },
+  '/matches': {title:'Potential Matches',subtitle:'Compare reports with possible lost and found matches'},
   '/saved': {title:'Saved Reports',subtitle:'Review your shortlisted lost and found reports'},
   '/my-reports': { title: 'My Reports', subtitle: 'Manage items you have reported' },
   '/report': { title: 'Post a Report', subtitle: 'Share details of a lost or found item' },
@@ -140,6 +141,7 @@ export default function Layout({ children }) {
     );
   }
 
+  navItems.push({to:'/matches',label:'Potential Matches',icon:Compass});
   navItems.push({to:'/saved',label:'Saved Reports',icon:FileText});
   return (
     <div className="shell">
