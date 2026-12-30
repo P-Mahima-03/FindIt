@@ -51,6 +51,8 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
     !isOwner;
 
   useEffect(() => {
+    let live=true;
+    setClaimsLoading(false);
     setProof('');
     setShowFlagForm(false);
     setFlagReason('');
@@ -59,10 +61,11 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
       setClaimsLoading(true);
       api
         .getItemClaims(item.id)
-        .then(setClaims)
-        .catch(() => setClaims([]))
-        .finally(() => setClaimsLoading(false));
+        .then(list=>{if(live)setClaims(list);})
+        .catch(()=>{if(live)setClaims([]);})
+        .finally(()=>{if(live)setClaimsLoading(false);});
     }
+    return()=>{live=false;};
   }, [open, item?.id, canViewClaims]);
 
   if (!open || !item) return null;
