@@ -42,6 +42,7 @@ export default function AdminPage() {
 
   const [tab, setTab] = useState('analytics');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [reportQuery,setReportQuery]=useState('');
   const [userQuery,setUserQuery]=useState(''),[roleFilter,setRoleFilter]=useState(''),[enabledFilter,setEnabledFilter]=useState('');
 
   const [stats, setStats] = useState(null);
@@ -247,7 +248,7 @@ export default function AdminPage() {
     : [];
 
   const visibleUsers=filterUsers(users,userQuery,roleFilter,enabledFilter);
-  const visibleItems = flaggedOnly ? items.filter((i) => i.flagged) : items;
+  const visibleItems = searchRows(flaggedOnly ? items.filter((i) => i.flagged) : items,reportQuery,['id','title','location','category','reporterName']);
 
   return (
     <div className="dashboard-stack">
@@ -493,6 +494,7 @@ export default function AdminPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Platform Reports Monitor</h3>
+            <input type="search" aria-label="Search platform reports" placeholder="Search loaded reports" value={reportQuery} onChange={e=>setReportQuery(e.target.value)}/><span className="muted-xs">{visibleItems.length} shown (first 100 loaded)</span>
             <label className="checkbox-inline">
               <input
                 type="checkbox"
