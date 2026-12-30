@@ -32,7 +32,8 @@ export default function ItemsPage({ myOnly = false }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState(()=>{try{return localStorage.getItem('findit_report_view')==='table'?'table':'grid';}catch{return 'grid';}});
+  useEffect(()=>{try{localStorage.setItem('findit_report_view',viewMode);}catch{/* unavailable storage */}},[viewMode]);
 
   // Filters & pagination
   const [q, setQ] = useState('');
@@ -268,7 +269,7 @@ export default function ItemsPage({ myOnly = false }) {
               type="button"
               className={viewMode === 'grid' ? 'is-active' : ''}
               onClick={() => setViewMode('grid')}
-              aria-label="Grid view"
+              aria-label="Grid view" aria-pressed={viewMode==='grid'}
             >
               <LayoutGrid size={16} />
             </button>
@@ -276,7 +277,7 @@ export default function ItemsPage({ myOnly = false }) {
               type="button"
               className={viewMode === 'table' ? 'is-active' : ''}
               onClick={() => setViewMode('table')}
-              aria-label="Table view"
+              aria-label="Table view" aria-pressed={viewMode==='table'}
             >
               <ListIcon size={16} />
             </button>
@@ -318,7 +319,7 @@ export default function ItemsPage({ myOnly = false }) {
           {items.map((item) => {
             const img = resolveImageUrl(item.imageUrl);
             return (
-              <article key={item.id} className="item-card" onClick={() => setSelectedItem(item)}>
+              <article key={item.id} className="item-card" role="button" tabIndex={0} aria-label={'View report '+item.title} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedItem(item);}}} onClick={() => setSelectedItem(item)}>
                 {img ? (
                   <div className="item-card-img">
                     <img src={img} alt={item.title} />
