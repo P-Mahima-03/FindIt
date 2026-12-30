@@ -27,6 +27,13 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
     eventDate: initialItem?.eventDate || localToday(),
     description: initialItem?.description || '',
   });
+  const [categories, setCategories] = useState(CATEGORIES);
+  useEffect(() => {
+    let live=true;
+    api.getCategories().then(list => {if(live && Array.isArray(list))setCategories(list);}).catch(() => {});
+    return () => {live=false;};
+  }, []);
+  const categoryOptions = [...new Set([...categories, form.category].filter(Boolean))];
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(initialItem?.imageUrl ? resolveImageUrl(initialItem.imageUrl) : null);
   const [errors, setErrors] = useState({});
@@ -122,12 +129,13 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
         <label className="field">
           <span>Category *</span>
           <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {CATEGORIES.map((cat) => (
+            {categoryOptions.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
             ))}
           </select>
+          {errors.category && <small className="field-error">{errors.category}</small>}
         </label>
       </div>
 
