@@ -4,6 +4,7 @@ import { Eye, EyeOff, ArrowRight, ShieldCheck, Search, Sparkles } from 'lucide-r
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getRoleHome } from '../api';
+import {validateRegistration} from '../lib/registration-validation.js';
 
 function AuthShell({ title, subtitle, children, footer }) {
   return (
@@ -192,11 +193,7 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   const validate = () => {
-    const e = {};
-    if (form.fullName.trim().length < 2) e.fullName = 'Please enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Please enter a valid email address.';
-    if (form.password.length < 6) e.password = 'Password must be at least 6 characters.';
-    if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match.';
+    const e = validateRegistration(form);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
