@@ -2344,3 +2344,5 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.saved-report-list{display:grid;gap:12px}.saved-report-row{border:1px solid #dce5df;border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}.saved-report-row h3{margin:0 0 8px}.saved-report-row .row-actions{flex-wrap:wrap}@media(max-width:600px){.saved-report-row{align-items:flex-start;flex-direction:column}}
