@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, Mail, Phone, Building2, Calendar } from 'lucide-react';
 import { api } from '../api';
+import {validateProfile} from '../lib/profile-validation.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -38,8 +39,10 @@ export default function ProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (form.fullName.trim().length < 2) {
-      toast.error('Full name must be at least 2 characters.');
+    if(saving)return;
+    const errors=validateProfile(form);
+    if (Object.keys(errors).length) {
+      toast.error(Object.values(errors)[0]);
       return;
     }
     setSaving(true);
@@ -115,6 +118,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 required
+                maxLength={120}
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               />
@@ -129,6 +133,7 @@ export default function ProfilePage() {
                 <input
                   type="tel"
                   placeholder="+1 555-0123"
+                  maxLength={40}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
@@ -138,6 +143,7 @@ export default function ProfilePage() {
                 <input
                   type="text"
                   placeholder="Computer Science"
+                  maxLength={120}
                   value={form.department}
                   onChange={(e) => setForm({ ...form, department: e.target.value })}
                 />
