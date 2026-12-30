@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import {filterUsers,searchRows} from '../lib/queue-search.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -41,6 +42,8 @@ export default function AdminPage() {
 
   const [tab, setTab] = useState('analytics');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [reportQuery,setReportQuery]=useState('');
+  const [userQuery,setUserQuery]=useState(''),[roleFilter,setRoleFilter]=useState(''),[enabledFilter,setEnabledFilter]=useState('');
 
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
@@ -244,7 +247,8 @@ export default function AdminPage() {
       ]
     : [];
 
-  const visibleItems = flaggedOnly ? items.filter((i) => i.flagged) : items;
+  const visibleUsers=filterUsers(users,userQuery,roleFilter,enabledFilter);
+  const visibleItems = searchRows(flaggedOnly ? items.filter((i) => i.flagged) : items,reportQuery,['id','title','location','category','reporterName']);
 
   return (
     <div className="dashboard-stack">
@@ -416,6 +420,7 @@ export default function AdminPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Manage Accounts & Roles</h3>
+            <div className="filter-controls"><input type="search" aria-label="Search accounts" placeholder="Name, email or department" value={userQuery} onChange={e=>setUserQuery(e.target.value)}/><select aria-label="Account role" value={roleFilter} onChange={e=>setRoleFilter(e.target.value)}><option value="">All roles</option>{['STUDENT','STAFF','MODERATOR','ADMIN'].map(role=><option key={role}>{role}</option>)}</select><select aria-label="Account status" value={enabledFilter} onChange={e=>setEnabledFilter(e.target.value)}><option value="">All statuses</option><option value="true">Enabled</option><option value="false">Disabled</option></select><span>{visibleUsers.length} accounts</span></div>
             <button type="button" className="btn btn-primary btn-xs" onClick={openCreateUser}>
               <Plus size={14} /> Add Account
             </button>
@@ -433,7 +438,7 @@ export default function AdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
+                {visibleUsers.map((u) => (
                   <tr key={u.id}>
                     <td>
                       <div className="table-title">{u.fullName}</div>
@@ -489,6 +494,7 @@ export default function AdminPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Platform Reports Monitor</h3>
+            <input type="search" aria-label="Search platform reports" placeholder="Search loaded reports" value={reportQuery} onChange={e=>setReportQuery(e.target.value)}/><span className="muted-xs">{visibleItems.length} shown (first 100 loaded)</span>
             <label className="checkbox-inline">
               <input
                 type="checkbox"
