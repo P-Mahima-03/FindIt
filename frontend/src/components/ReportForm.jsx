@@ -4,6 +4,8 @@ import {localToday, validateReport} from '../lib/report-validation.js';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { api, resolveImageUrl } from '../api';
 import { useToast } from '../context/ToastContext';
+import {useAuth} from '../context/AuthContext';
+import {loadDraft,storeDraft,clearDraft} from '../lib/report-drafts.js';
 
 const CATEGORIES = [
   'Electronics',
@@ -18,6 +20,7 @@ const CATEGORIES = [
 
 export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
   const toast = useToast();
+  const {user}=useAuth();
   const isEdit = Boolean(initialItem);
 
   const [form, setForm] = useState({
@@ -28,6 +31,9 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
     eventDate: initialItem?.eventDate || localToday(),
     description: initialItem?.description || '',
   });
+  const [draft,setDraft]=useState(()=>!isEdit&&user?loadDraft(localStorage,user.id):null);
+  const saveDraft=()=>{try{setDraft(storeDraft(localStorage,user.id,form));toast.success('Draft saved on this browser.');}catch{toast.error('Unable to save draft.');}};
+  const restoreDraft=()=>{if(draft){setForm(draft);setErrors({});}};
   const [categories, setCategories] = useState(CATEGORIES);
   useEffect(() => {
     let live=true;
@@ -103,6 +109,7 @@ export default function ReportForm({ initialItem = null, onSaved, onCancel }) {
 
   return (
     <form className="report-form" onSubmit={handleSubmit} noValidate>
+      {!isEdit&&user&&<div className="filter-controls"><button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={saveDraft}>Save draft</button>{draft&&<button type="button" className="btn btn-secondary btn-sm" disabled={submitting} onClick={restoreDraft}>Restore draft</button>}<span className="muted-xs">Drafts store text on this browser, not uploaded photos.</span></div>}
       <div className="type-toggle-row">
         {['LOST', 'FOUND'].map((t) => (
           <button
