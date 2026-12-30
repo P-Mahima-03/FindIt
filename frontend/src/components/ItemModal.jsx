@@ -135,11 +135,11 @@ export default function ItemModal({ item, open, onClose, onEdit, onDelete, onUpd
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" onClick={claimLoading||flagLoading||reviewingId?undefined:onClose}>
       <div className="modal modal-lg" role="dialog" aria-modal="true" aria-label="Report details" ref={dialogRef} onClick={(e) => e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'&&!claimLoading&&!flagLoading&&!reviewingId){e.preventDefault();onClose();}}}>
         <div className="filter-controls"><input aria-label="Shareable report link" readOnly value={reportLink(window.location.origin,item.id)} onFocus={e=>e.target.select()}/><button type="button" className="btn btn-secondary btn-sm" onClick={shareReport}>Copy report link</button></div>
         {user && <button type="button" className="btn btn-secondary btn-sm" aria-pressed={savedIds.includes(Number(item.id))} onClick={saveReport}>{savedIds.includes(Number(item.id))?"Remove from saved":"Save report"}</button>}
-        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+        <button type="button" className="modal-close" disabled={!!(claimLoading||flagLoading||reviewingId)} onClick={onClose} aria-label="Close">
           <X size={20} />
         </button>
 
