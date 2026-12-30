@@ -1,4 +1,5 @@
-const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || 'http://localhost:8080';
+import { normalizeOrigin, imageUrl as resolveImage } from './lib/api-origin.js';
+const API_ORIGIN = normalizeOrigin(import.meta.env?.VITE_API_ORIGIN);
 export const API_BASE = `${API_ORIGIN}/api`;
 
 const TOKEN_KEY = 'findit_token';
@@ -13,9 +14,7 @@ export function setToken(token) {
 }
 
 export function resolveImageUrl(imageUrl) {
-  if (!imageUrl) return null;
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl;
-  return `${API_ORIGIN}${imageUrl}`;
+  return resolveImage(API_ORIGIN, imageUrl);
 }
 
 export function getRoleHome(role) {
