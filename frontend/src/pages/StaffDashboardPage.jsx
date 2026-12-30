@@ -21,6 +21,7 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { api } from '../api';
+import {downloadCsv} from '../lib/csv-export.js';
 import {normalizeHandover} from '../lib/handover-input.js';
 import {searchRows} from '../lib/queue-search.js';
 import { useToast } from '../context/ToastContext';
@@ -385,6 +386,7 @@ export default function StaffDashboardPage() {
         <div className="panel">
           <div className="panel-head">
             <h3>Pending & Completed Handovers</h3>
+            <button className="btn btn-secondary btn-sm" disabled={!handovers.length} onClick={()=>downloadCsv("handover-summary.csv",["Claim ID","Item","Status","Handover date"],handovers.map(c=>[c.id,c.itemTitle,c.status,c.handoverAt]))}>Export summary</button>
             <span className="muted-xs">Verify student ID before releasing any item</span>
           </div>
           <div className="table-wrap">
