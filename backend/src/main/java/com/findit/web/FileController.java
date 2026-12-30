@@ -7,8 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 @RestController
@@ -24,14 +23,14 @@ public class FileController {
     @GetMapping("/{filename:.+}")
     public ResponseEntity<Resource> serve(@PathVariable String filename) {
         Resource resource = storage.loadAsResource(filename);
-        String contentType = "application/octet-stream";
-        try {
-            String probed = Files.probeContentType(Path.of(filename));
-            if (probed != null) contentType = probed;
-        } catch (Exception ignored) {
-        }
+        String lower=filename.toLowerCase(Locale.ROOT);
+        String contentType=lower.endsWith(".png")?"image/png":
+                lower.endsWith(".jpg")||lower.endsWith(".jpeg")?"image/jpeg":
+                lower.endsWith(".gif")?"image/gif":
+                lower.endsWith(".webp")?"image/webp":"application/octet-stream";
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
+                .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic())
                 .body(resource);
     }
