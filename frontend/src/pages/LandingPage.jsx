@@ -84,7 +84,7 @@ export default function LandingPage() {
               <Search size={18} />
               <div>
                 <strong>Smart Search & Filters</strong>
-                <span>Filter by category, status, type, and location in seconds.</span>
+                <span>Find relevant reports quickly by category, status, item type, and location.</span>
               </div>
             </div>
             <div className="highlight-card">
