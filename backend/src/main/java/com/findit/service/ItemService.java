@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -71,13 +72,14 @@ public class ItemService {
             String sortBy,
             String sortDir
     ) {
+        if(dateFrom!=null && dateTo!=null && dateFrom.isAfter(dateTo))throw ApiException.badRequest("Start date cannot be after end date.");
         Specification<Item> spec = (root, query, cb) -> cb.conjunction();
 
         if (type != null) {
             spec = spec.and((r, qy, cb) -> cb.equal(r.get("type"), type));
         }
         if (category != null && !category.isBlank()) {
-            String catLower = category.trim().toLowerCase();
+            String catLower = category.trim().toLowerCase(Locale.ROOT);
             spec = spec.and((r, qy, cb) -> cb.equal(cb.lower(r.get("category")), catLower));
         }
         if (status != null) {
@@ -87,8 +89,8 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.equal(r.get("flagged"), flagged));
         }
         if (location != null && !location.isBlank()) {
-            String locPattern = "%" + location.trim().toLowerCase() + "%";
-            spec = spec.and((r, qy, cb) -> cb.like(cb.lower(r.get("location")), locPattern));
+            String locPattern = containsPattern(location);
+            spec = spec.and((r, qy, cb) -> cb.like(cb.lower(r.get("location")), locPattern, '!'));
         }
         if (dateFrom != null) {
             spec = spec.and((r, qy, cb) -> cb.greaterThanOrEqualTo(r.get("eventDate"), dateFrom));
@@ -97,12 +99,12 @@ public class ItemService {
             spec = spec.and((r, qy, cb) -> cb.lessThanOrEqualTo(r.get("eventDate"), dateTo));
         }
         if (q != null && !q.isBlank()) {
-            String pattern = "%" + q.trim().toLowerCase() + "%";
+            String pattern = containsPattern(q);
             spec = spec.and((r, qy, cb) -> cb.or(
-                    cb.like(cb.lower(r.get("title")), pattern),
-                    cb.like(cb.lower(r.get("description")), pattern),
-                    cb.like(cb.lower(r.get("location")), pattern),
-                    cb.like(cb.lower(r.get("category")), pattern)
+                    cb.like(cb.lower(r.get("title")), pattern, '!'),
+                    cb.like(cb.lower(r.get("description")), pattern, '!'),
+                    cb.like(cb.lower(r.get("location")), pattern, '!'),
+                    cb.like(cb.lower(r.get("category")), pattern, '!')
             ));
         }
 
@@ -110,7 +112,7 @@ public class ItemService {
         int safeSize = Math.min(Math.max(1, size), 100);
         String safeSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSort));
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSort).and(Sort.by(direction, "id")));
 
         Page<Item> result = items.findAll(spec, pageable);
         List<ItemDto> dtos = result.getContent().stream().map(this::toDto).toList();
@@ -124,6 +126,10 @@ public class ItemService {
                 result.isFirst(),
                 result.isLast()
         );
+    }
+
+    static String containsPattern(String value) {
+        return "%" + value.trim().toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     public List<ItemDto> listMyItems(User user) {
