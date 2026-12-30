@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Ban, HandHeart, Inbox, Send, X } from 'lucide-react';
 import { api } from '../api';
+import {filterClaims} from '../lib/claim-filters.js';
 import { useToast } from '../context/ToastContext';
 import { StatusBadge, TypeBadge } from '../components/StatusBadge';
 
@@ -10,6 +11,8 @@ export default function ClaimsPage() {
   const [incoming, setIncoming] = useState([]);
   const [myClaims, setMyClaims] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query,setQuery]=useState('');
+  const [statusFilter,setStatusFilter]=useState('');
 
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
@@ -84,7 +87,8 @@ export default function ClaimsPage() {
   };
 
   const pendingIncomingCount = incoming.filter((c) => c.status === 'PENDING').length;
-  const activeList = tab === 'incoming' ? incoming : myClaims;
+  const sourceList = tab === 'incoming' ? incoming : myClaims;
+  const activeList=filterClaims(sourceList,{query,status:statusFilter});
 
   return (
     <div className="dashboard-stack">
@@ -109,6 +113,7 @@ export default function ClaimsPage() {
         </button>
       </div>
 
+      <div className="panel filters-panel"><div className="filter-controls"><input type="search" aria-label="Search claims" placeholder="Search claim, report or location" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Claim status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{['PENDING','APPROVED','REJECTED','DISPUTED'].map(s=><option key={s} value={s}>{s}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" onClick={()=>{setQuery('');setStatusFilter('');}}>Clear</button><span className="muted-xs">{activeList.length} of {sourceList.length} claims</span></div></div>
       {loading ? (
         <div className="panel skeleton-card" style={{ height: 260 }} />
       ) : activeList.length === 0 ? (
