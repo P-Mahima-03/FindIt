@@ -10,6 +10,7 @@ import {
   List as ListIcon,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Image as ImageIcon,
   Pencil,
   Trash2,
@@ -24,6 +25,8 @@ import { TypeBadge, StatusBadge } from '../components/StatusBadge';
 import ItemModal from '../components/ItemModal';
 import ConfirmModal from '../components/ConfirmModal';
 import ReportForm from '../components/ReportForm';
+
+const formatReportId = (id) => `FI-${String(id).padStart(4, '0')}`;
 
 export default function ItemsPage({ myOnly = false }) {
   const { user } = useAuth();
@@ -158,6 +161,20 @@ export default function ItemsPage({ myOnly = false }) {
 
   const canManage = (item) =>
     user && (user.role === 'ADMIN' || item.reporterId === user.id || item.reporterEmail?.toLowerCase() === user.email?.toLowerCase());
+
+  const handleCopyReportId = async (event, id) => {
+    event.stopPropagation();
+    const reportId = formatReportId(id);
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
+      }
+      await navigator.clipboard.writeText(reportId);
+      toast.success(`Copied report ID ${reportId}.`);
+    } catch {
+      toast.error('Unable to copy report ID.');
+    }
+  };
 
   return (
     <div className="dashboard-stack">
@@ -350,7 +367,19 @@ export default function ItemsPage({ myOnly = false }) {
                         </span>
                       )}
                     </div>
-                    <span className="item-code">#FI-{String(item.id).padStart(4, '0')}</span>
+                    <div className="row-actions" style={{ alignItems: 'center', flexShrink: 0 }}>
+                      <span className="item-code">#{formatReportId(item.id)}</span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title={`Copy report ID ${formatReportId(item.id)}`}
+                        aria-label={`Copy report ID ${formatReportId(item.id)}`}
+                        onClick={(e) => handleCopyReportId(e, item.id)}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        <Copy size={15} />
+                      </button>
+                    </div>
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
@@ -399,7 +428,7 @@ export default function ItemsPage({ myOnly = false }) {
                   <tr key={item.id} className="row-clickable" tabIndex={0} onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')setSelectedItem(item);}} onClick={() => setSelectedItem(item)}>
                     <td>
                       <div className="table-title">{item.title}</div>
-                      <div className="muted-xs">#FI-{String(item.id).padStart(4, '0')} · {item.reporterName}</div>
+                      <div className="muted-xs">#{formatReportId(item.id)} · {item.reporterName}</div>
                     </td>
                     <td>
                       <TypeBadge type={item.type} />
@@ -411,26 +440,37 @@ export default function ItemsPage({ myOnly = false }) {
                       <StatusBadge status={item.status} />
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                      {canManage(item) && (
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            title="Edit report"
-                            onClick={() => setEditingItem(item)}
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn icon-btn-danger"
-                            title="Delete report"
-                            onClick={() => setDeletingItem(item)}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      )}
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title={`Copy report ID ${formatReportId(item.id)}`}
+                          aria-label={`Copy report ID ${formatReportId(item.id)}`}
+                          onClick={(e) => handleCopyReportId(e, item.id)}
+                        >
+                          <Copy size={15} />
+                        </button>
+                        {canManage(item) && (
+                          <>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title="Edit report"
+                              onClick={() => setEditingItem(item)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn icon-btn-danger"
+                              title="Delete report"
+                              onClick={() => setDeletingItem(item)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
