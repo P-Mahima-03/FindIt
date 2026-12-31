@@ -306,7 +306,7 @@ a {
 
 .badge-pending {
   background: var(--amber-soft);
-  color: var(--amber);
+  color: #8a5a0a;
 }
 
 .badge-recovered {
@@ -316,7 +316,7 @@ a {
 
 .badge-closed {
   background: var(--cream-100);
-  color: var(--ink-500);
+  color: #4e5f57;
 }
 
 .badge-flagged {
