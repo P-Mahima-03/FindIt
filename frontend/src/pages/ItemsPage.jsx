@@ -164,18 +164,30 @@ export default function ItemsPage({ myOnly = false }) {
   const canManage = (item) =>
     user && (user.role === 'ADMIN' || item.reporterId === user.id || item.reporterEmail?.toLowerCase() === user.email?.toLowerCase());
 
-  const handleCopyReportId = async (event, id) => {
+  const copyText = async (event, text, successMessage, errorMessage) => {
     event.stopPropagation();
-    const reportId = formatReportId(id);
     try {
       if (!navigator.clipboard?.writeText) {
         throw new Error('Clipboard unavailable');
       }
-      await navigator.clipboard.writeText(reportId);
-      toast.success(`Copied report ID ${reportId}.`);
+      await navigator.clipboard.writeText(text);
+      toast.success(successMessage);
     } catch {
-      toast.error('Unable to copy report ID.');
+      toast.error(errorMessage);
     }
+  };
+
+  const handleCopyReportId = (event, id) => {
+    const reportId = formatReportId(id);
+    return copyText(event, reportId, `Copied report ID ${reportId}.`, 'Unable to copy report ID.');
+  };
+
+  const handleCopyLocation = (event, location) => {
+    if (!location) {
+      event.stopPropagation();
+      return;
+    }
+    return copyText(event, location, 'Item location copied.', 'Unable to copy item location.');
   };
 
   return (
@@ -393,6 +405,19 @@ export default function ItemsPage({ myOnly = false }) {
                   <div className="item-card-meta">
                     <span>
                       <MapPin size={13} /> {item.location}
+                      {item.location && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          style={{ width: 22, height: 22, borderRadius: 6 }}
+                          title="Copy item location"
+                          aria-label="Copy item location"
+                          onClick={(e) => handleCopyLocation(e, item.location)}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <Copy size={12} />
+                        </button>
+                      )}
                     </span>
                     <span title={item.eventDate || undefined}>
                       <Calendar size={13} /> {formatRelativeDate(item.eventDate)}
@@ -443,7 +468,24 @@ export default function ItemsPage({ myOnly = false }) {
                       <TypeBadge type={item.type} />
                     </td>
                     <td>{item.category}</td>
-                    <td>{item.location}</td>
+                    <td>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span>{item.location}</span>
+                        {item.location && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ width: 24, height: 24, borderRadius: 6, flexShrink: 0 }}
+                            title="Copy item location"
+                            aria-label="Copy item location"
+                            onClick={(e) => handleCopyLocation(e, item.location)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            <Copy size={12} />
+                          </button>
+                        )}
+                      </span>
+                    </td>
                     <td className="muted-xs" title={item.eventDate || undefined}>{formatRelativeDate(item.eventDate)}</td>
                     <td>
                       <StatusBadge status={item.status} />
