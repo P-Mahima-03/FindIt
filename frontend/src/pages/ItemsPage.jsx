@@ -20,7 +20,7 @@ import { api, resolveImageUrl } from '../api';
 import {downloadCsv} from '../lib/csv-export.js';
 import {readPresets,savePreset,deletePreset} from '../lib/search-presets.js';
 import { formatClaimCount } from '../lib/claim-filters.js';
-import { formatRelativeDate } from '../lib/relative-date.js';
+import { formatRelativeDate, formatItemAge, formatAbsoluteDate } from '../lib/relative-date.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
@@ -364,6 +364,8 @@ export default function ItemsPage({ myOnly = false }) {
         <div className="cards-grid">
           {items.map((item) => {
             const img = resolveImageUrl(item.imageUrl);
+            const itemAge = formatItemAge(item.createdAt);
+            const itemAgeTitle = itemAge ? `Reported on ${formatAbsoluteDate(item.createdAt)}` : undefined;
             return (
               <article key={item.id} className="item-card" role="button" tabIndex={0} aria-label={'View report '+item.title} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedItem(item);}}} onClick={() => setSelectedItem(item)}>
                 {img ? (
@@ -423,6 +425,9 @@ export default function ItemsPage({ myOnly = false }) {
                       <Calendar size={13} /> {formatRelativeDate(item.eventDate)}
                     </span>
                     <span>{formatClaimCount(item.claimCount)}</span>
+                    {itemAge && (
+                      <span title={itemAgeTitle}>Reported {itemAge}</span>
+                    )}
                   </div>
                   <div className="item-card-foot">
                     <span className="category-chip">{item.category}</span>
@@ -458,11 +463,19 @@ export default function ItemsPage({ myOnly = false }) {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {items.map((item) => {
+                  const itemAge = formatItemAge(item.createdAt);
+                  const itemAgeTitle = itemAge ? `Reported on ${formatAbsoluteDate(item.createdAt)}` : undefined;
+                  return (
                   <tr key={item.id} className="row-clickable" tabIndex={0} onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')setSelectedItem(item);}} onClick={() => setSelectedItem(item)}>
                     <td>
                       <div className="table-title">{item.title}</div>
-                      <div className="muted-xs">#{formatReportId(item.id)} · {item.reporterName}</div>
+                      <div className="muted-xs">
+                        #{formatReportId(item.id)} · {item.reporterName}
+                        {itemAge && (
+                          <> · <span title={itemAgeTitle}>Reported {itemAge}</span></>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <TypeBadge type={item.type} />
@@ -530,7 +543,8 @@ export default function ItemsPage({ myOnly = false }) {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
