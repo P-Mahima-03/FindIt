@@ -81,10 +81,11 @@ public final class ItemDtos {
             String moderatedByName,
             LocalDateTime moderatedAt,
             long pendingClaimCount,
+            long claimCount,
             LocalDateTime createdAt,
             LocalDateTime updatedAt
     ) {
-        public static ItemDto from(Item item, long pendingClaimCount) {
+        public static ItemDto from(Item item, long pendingClaimCount, long claimCount) {
             return new ItemDto(
                     item.getId(),
                     item.getTitle(),
@@ -118,6 +119,7 @@ public final class ItemDtos {
                     item.getModeratedBy() != null ? item.getModeratedBy().getFullName() : null,
                     item.getModeratedAt(),
                     pendingClaimCount,
+                    claimCount,
                     item.getCreatedAt(),
                     item.getUpdatedAt()
             );
