@@ -190,6 +190,14 @@ export default function ItemsPage({ myOnly = false }) {
     return copyText(event, location, 'Item location copied.', 'Unable to copy item location.');
   };
 
+  const handleCopyTitle = (event, title) => {
+    if (typeof title !== 'string' || !title.trim()) {
+      event.stopPropagation();
+      return;
+    }
+    return copyText(event, title, 'Item title copied.', 'Unable to copy item title.');
+  };
+
   return (
     <div className="dashboard-stack">
       <div className="panel filters-panel">
@@ -402,7 +410,22 @@ export default function ItemsPage({ myOnly = false }) {
                       </button>
                     </div>
                   </div>
-                  <h3>{item.title}</h3>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                    <h3>{item.title}</h3>
+                    {typeof item.title === 'string' && item.title.trim() && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        style={{ width: 24, height: 24, borderRadius: 6, flexShrink: 0, marginTop: 2 }}
+                        title="Copy item title"
+                        aria-label="Copy item title"
+                        onClick={(e) => handleCopyTitle(e, item.title)}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        <Copy size={12} />
+                      </button>
+                    )}
+                  </div>
                   <p>{item.description}</p>
                   <div className="item-card-meta">
                     <span>
@@ -469,7 +492,22 @@ export default function ItemsPage({ myOnly = false }) {
                   return (
                   <tr key={item.id} className="row-clickable" tabIndex={0} onKeyDown={e=>{if(e.target===e.currentTarget&&e.key==='Enter')setSelectedItem(item);}} onClick={() => setSelectedItem(item)}>
                     <td>
-                      <div className="table-title">{item.title}</div>
+                      <div className="table-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span>{item.title}</span>
+                        {typeof item.title === 'string' && item.title.trim() && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ width: 24, height: 24, borderRadius: 6, flexShrink: 0 }}
+                            title="Copy item title"
+                            aria-label="Copy item title"
+                            onClick={(e) => handleCopyTitle(e, item.title)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            <Copy size={12} />
+                          </button>
+                        )}
+                      </div>
                       <div className="muted-xs">
                         #{formatReportId(item.id)} · {item.reporterName}
                         {itemAge && (
