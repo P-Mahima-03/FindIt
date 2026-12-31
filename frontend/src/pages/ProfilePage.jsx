@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, Mail, Phone, Building2, Calendar } from 'lucide-react';
 import { api } from '../api';
 import {downloadCsv} from '../lib/csv-export.js';
-import {validateProfile} from '../lib/profile-validation.js';
+import {validateProfile,calculateProfileCompletion} from '../lib/profile-validation.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { RoleBadge, StatusBadge, TypeBadge } from '../components/StatusBadge';
@@ -18,6 +18,7 @@ export default function ProfilePage() {
     phone: user?.phone || '',
     department: user?.department || '',
   });
+  const [savedProfile, setSavedProfile] = useState(user);
   const [myItems, setMyItems] = useState([]);
   const [myClaims, setMyClaims] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -29,7 +30,7 @@ export default function ProfilePage() {
     let live=true;setLoading(true);setHistoryError('');
     Promise.allSettled([api.getProfile(),api.getMyItems(),api.getMyClaims()]).then(([profile,items,claims])=>{
       if(!live)return;
-      if(profile.status==='fulfilled'){const v=profile.value;setForm({fullName:v.fullName||'',phone:v.phone||'',department:v.department||''});}
+      if(profile.status==='fulfilled'){const v=profile.value;setSavedProfile(v);setForm({fullName:v.fullName||'',phone:v.phone||'',department:v.department||''});}
       if(items.status==='fulfilled')setMyItems(items.value||[]);
       if(claims.status==='fulfilled')setMyClaims(claims.value||[]);
       if([profile,items,claims].some(v=>v.status==='rejected'))setHistoryError('Some profile data could not be loaded.');
@@ -47,11 +48,12 @@ export default function ProfilePage() {
     }
     setSaving(true);
     try {
-      await api.updateProfile({
+      const updated = await api.updateProfile({
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
         department: form.department.trim(),
       });
+      if (updated) setSavedProfile(updated);
       try {await refreshUser();toast.success('Profile updated successfully.');}
       catch {toast.info('Profile saved. Reload the page to refresh account details.');}
     } catch (err) {
@@ -60,6 +62,8 @@ export default function ProfilePage() {
       setSaving(false);
     }
   };
+
+  const completion = calculateProfileCompletion(savedProfile || user);
 
   const initials = (form.fullName || user?.fullName || 'U')
     .trim()
@@ -91,6 +95,25 @@ export default function ProfilePage() {
             <div>
               <Calendar size={15} />{' '}
               <span>Joined {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>
+            </div>
+          </div>
+
+          <div className="profile-completion">
+            <div className="profile-completion-head">
+              <span>{completion.label}</span>
+            </div>
+            <div
+              className="profile-progress-track"
+              role="progressbar"
+              aria-label="Profile completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={completion.percentage}
+            >
+              <div
+                className="profile-progress-fill"
+                style={{ width: `${completion.percentage}%` }}
+              />
             </div>
           </div>
 

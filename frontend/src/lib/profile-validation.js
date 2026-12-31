@@ -5,3 +5,11 @@ export function validateProfile(form){
  if(String(form.department??'').trim().length>120)errors.department='Department must be 120 characters or fewer.';
  return errors;
 }
+export const PROFILE_COMPLETION_FIELDS=['fullName','email','phone','department'];
+export function calculateProfileCompletion(profile){
+ const source=profile&&typeof profile==='object'?profile:{};
+ const total=PROFILE_COMPLETION_FIELDS.length;
+ const completed=PROFILE_COMPLETION_FIELDS.filter(field=>String(source[field]??'').trim().length>0).length;
+ const percentage=Math.round((completed/total)*100);
+ return {completed,total,percentage,label:`Profile ${percentage}% complete`};
+}
