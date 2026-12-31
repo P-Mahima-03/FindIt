@@ -19,6 +19,7 @@ import {
 import { api, resolveImageUrl } from '../api';
 import {downloadCsv} from '../lib/csv-export.js';
 import {readPresets,savePreset,deletePreset} from '../lib/search-presets.js';
+import { formatRelativeDate } from '../lib/relative-date.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
@@ -387,8 +388,8 @@ export default function ItemsPage({ myOnly = false }) {
                     <span>
                       <MapPin size={13} /> {item.location}
                     </span>
-                    <span>
-                      <Calendar size={13} /> {item.eventDate}
+                    <span title={item.eventDate || undefined}>
+                      <Calendar size={13} /> {formatRelativeDate(item.eventDate)}
                     </span>
                   </div>
                   <div className="item-card-foot">
@@ -435,7 +436,7 @@ export default function ItemsPage({ myOnly = false }) {
                     </td>
                     <td>{item.category}</td>
                     <td>{item.location}</td>
-                    <td className="muted-xs">{item.eventDate}</td>
+                    <td className="muted-xs" title={item.eventDate || undefined}>{formatRelativeDate(item.eventDate)}</td>
                     <td>
                       <StatusBadge status={item.status} />
                     </td>
