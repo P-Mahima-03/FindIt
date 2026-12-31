@@ -18,9 +18,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -115,7 +118,7 @@ public class ItemService {
         Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSort).and(Sort.by(direction, "id")));
 
         Page<Item> result = items.findAll(spec, pageable);
-        List<ItemDto> dtos = result.getContent().stream().map(this::toDto).toList();
+        List<ItemDto> dtos = toDtos(result.getContent());
 
         return new PageResponse<>(
                 dtos,
@@ -133,10 +136,7 @@ public class ItemService {
     }
 
     public List<ItemDto> listMyItems(User user) {
-        return items.findByReporterEmailIgnoreCaseOrderByCreatedAtDesc(user.getEmail())
-                .stream()
-                .map(this::toDto)
-                .toList();
+        return toDtos(items.findByReporterEmailIgnoreCaseOrderByCreatedAtDesc(user.getEmail()));
     }
 
     public List<String> listCategories() {
@@ -292,7 +292,33 @@ public class ItemService {
 
     public ItemDto toDto(Item item) {
         long pending = claims.countByItemIdAndStatus(item.getId(), ClaimStatus.PENDING);
-        return ItemDto.from(item, pending);
+        long total = claims.countByItemId(item.getId());
+        return ItemDto.from(item, pending, total);
+    }
+
+    private List<ItemDto> toDtos(List<Item> itemList) {
+        if (itemList.isEmpty()) {
+            return List.of();
+        }
+        List<Long> itemIds = itemList.stream()
+                .map(Item::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, long[]> countsByItem = new HashMap<>();
+        if (!itemIds.isEmpty()) {
+            for (Object[] row : claims.countClaimsByItemIds(itemIds, ClaimStatus.PENDING)) {
+                long itemId = ((Number) row[0]).longValue();
+                long total = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                long pending = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+                countsByItem.put(itemId, new long[]{pending, total});
+            }
+        }
+        return itemList.stream()
+                .map(item -> {
+                    long[] counts = countsByItem.getOrDefault(item.getId(), new long[]{0L, 0L});
+                    return ItemDto.from(item, counts[0], counts[1]);
+                })
+                .toList();
     }
 
     public boolean isOwner(Item item, User user) {

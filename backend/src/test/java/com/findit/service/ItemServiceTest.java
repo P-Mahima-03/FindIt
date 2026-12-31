@@ -138,4 +138,44 @@ class ItemServiceTest {
 
         verify(items, never()).delete(any(Item.class));
     }
+
+    @Test
+    void toDtoIncludesTotalAndPendingClaimCounts() {
+        Item item = new Item();
+        ReflectionTestUtils.setField(item, "id", 7L);
+        when(claims.countByItemIdAndStatus(7L, ClaimStatus.PENDING)).thenReturn(2L);
+        when(claims.countByItemId(7L)).thenReturn(5L);
+
+        var dto = service.toDto(item);
+
+        assertEquals(2L, dto.pendingClaimCount());
+        assertEquals(5L, dto.claimCount());
+    }
+
+    @Test
+    void listMyItemsUsesBatchedClaimCountsWithoutPerItemQueries() {
+        User user = new User();
+        user.setEmail("owner@example.com");
+
+        Item first = new Item();
+        ReflectionTestUtils.setField(first, "id", 1L);
+        Item second = new Item();
+        ReflectionTestUtils.setField(second, "id", 2L);
+
+        when(items.findByReporterEmailIgnoreCaseOrderByCreatedAtDesc("owner@example.com"))
+                .thenReturn(List.of(first, second));
+        when(claims.countClaimsByItemIds(List.of(1L, 2L), ClaimStatus.PENDING))
+                .thenReturn(List.<Object[]>of(new Object[]{1L, 5L, 1L}));
+
+        var result = service.listMyItems(user);
+
+        assertEquals(2, result.size());
+        assertEquals(5L, result.get(0).claimCount());
+        assertEquals(1L, result.get(0).pendingClaimCount());
+        assertEquals(0L, result.get(1).claimCount());
+        assertEquals(0L, result.get(1).pendingClaimCount());
+        verify(claims, times(1)).countClaimsByItemIds(List.of(1L, 2L), ClaimStatus.PENDING);
+        verify(claims, never()).countByItemId(anyLong());
+        verify(claims, never()).countByItemIdAndStatus(anyLong(), any(ClaimStatus.class));
+    }
 }

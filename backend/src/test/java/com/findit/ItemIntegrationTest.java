@@ -3,6 +3,7 @@ package com.findit;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.findit.model.*;
+import com.findit.repo.ClaimRepository;
 import com.findit.repo.ItemRepository;
 import com.findit.repo.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ class ItemIntegrationTest {
     @Autowired ObjectMapper objectMapper;
     @Autowired UserRepository userRepository;
     @Autowired ItemRepository itemRepository;
+    @Autowired ClaimRepository claimRepository;
 
     private String token(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
@@ -183,5 +185,56 @@ class ItemIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 Map.of("reason", "Trying to flag own item"))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listingAndDetailIncludeTotalClaimCountAcrossAllStatuses() throws Exception {
+        String ownerToken = token("student@example.com", "Student@123");
+        User claimant = userRepository.findByEmailIgnoreCase("desk@example.com").orElseThrow();
+        Item withClaims = createItem("Claim count batch target all statuses");
+        Item withoutClaims = createItem("Claim count batch target zero claims");
+
+        for (ClaimStatus status : ClaimStatus.values()) {
+            Claim claim = new Claim();
+            claim.setItem(withClaims);
+            claim.setClaimant(claimant);
+            claim.setClaimantName(claimant.getFullName());
+            claim.setClaimantEmail(claimant.getEmail());
+            claim.setProof("Proof for status " + status.name());
+            claim.setStatus(status);
+            claimRepository.saveAndFlush(claim);
+        }
+
+        assertEquals(ClaimStatus.values().length, claimRepository.countByItemId(withClaims.getId()));
+        assertEquals(0L, claimRepository.countByItemId(withoutClaims.getId()));
+
+        mockMvc.perform(get("/api/items")
+                        .param("q", "Claim count batch target")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == " + withClaims.getId() + ")].claimCount")
+                        .value(org.hamcrest.Matchers.contains(5)))
+                .andExpect(jsonPath("$.content[?(@.id == " + withClaims.getId() + ")].pendingClaimCount")
+                        .value(org.hamcrest.Matchers.contains(1)))
+                .andExpect(jsonPath("$.content[?(@.id == " + withoutClaims.getId() + ")].claimCount")
+                        .value(org.hamcrest.Matchers.contains(0)))
+                .andExpect(jsonPath("$.content[?(@.id == " + withoutClaims.getId() + ")].pendingClaimCount")
+                        .value(org.hamcrest.Matchers.contains(0)));
+
+        mockMvc.perform(get("/api/items/{id}", withClaims.getId())
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.claimCount").value(5))
+                .andExpect(jsonPath("$.pendingClaimCount").value(1));
+
+        mockMvc.perform(get("/api/items/my")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + withClaims.getId() + ")].claimCount")
+                        .value(org.hamcrest.Matchers.contains(5)))
+                .andExpect(jsonPath("$[?(@.id == " + withClaims.getId() + ")].pendingClaimCount")
+                        .value(org.hamcrest.Matchers.contains(1)))
+                .andExpect(jsonPath("$[?(@.id == " + withoutClaims.getId() + ")].claimCount")
+                        .value(org.hamcrest.Matchers.contains(0)));
     }
 }

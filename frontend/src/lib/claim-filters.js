@@ -5,3 +5,8 @@ export function filterClaims(rows,{query='',status=''}={}){
 export function claimCounts(rows){
  return (Array.isArray(rows)?rows:[]).reduce((m,c)=>(m[c.status]=(m[c.status]||0)+1,m),Object.create(null));
 }
+export function formatClaimCount(count){
+ const value=Number(count);
+ const safe=Number.isFinite(value)&&value>0?Math.trunc(value):0;
+ return `${safe} ${safe===1?'Claim':'Claims'}`;
+}

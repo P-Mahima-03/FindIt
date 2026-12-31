@@ -19,6 +19,7 @@ import {
 import { api, resolveImageUrl } from '../api';
 import {downloadCsv} from '../lib/csv-export.js';
 import {readPresets,savePreset,deletePreset} from '../lib/search-presets.js';
+import { formatClaimCount } from '../lib/claim-filters.js';
 import { formatRelativeDate } from '../lib/relative-date.js';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -391,6 +392,7 @@ export default function ItemsPage({ myOnly = false }) {
                     <span title={item.eventDate || undefined}>
                       <Calendar size={13} /> {formatRelativeDate(item.eventDate)}
                     </span>
+                    <span>{formatClaimCount(item.claimCount)}</span>
                   </div>
                   <div className="item-card-foot">
                     <span className="category-chip">{item.category}</span>
@@ -421,6 +423,7 @@ export default function ItemsPage({ myOnly = false }) {
                   <th>Location</th>
                   <th>Date</th>
                   <th>Status</th>
+                  <th>Claims</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -439,6 +442,12 @@ export default function ItemsPage({ myOnly = false }) {
                     <td className="muted-xs" title={item.eventDate || undefined}>{formatRelativeDate(item.eventDate)}</td>
                     <td>
                       <StatusBadge status={item.status} />
+                    </td>
+                    <td>
+                      <div>{formatClaimCount(item.claimCount)}</div>
+                      {item.pendingClaimCount > 0 && canManage(item) && (
+                        <div className="claim-pill">{item.pendingClaimCount} pending claim{item.pendingClaimCount > 1 ? 's' : ''}</div>
+                      )}
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                       <div className="row-actions">
