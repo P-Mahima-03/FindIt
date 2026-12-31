@@ -1,4 +1,4 @@
-import {filterPersonalReports,hasFilters} from '../lib/listing-filters.js';
+import {filterPersonalReports,hasFilters,formatSearchResultCount} from '../lib/listing-filters.js';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -315,9 +315,14 @@ export default function ItemsPage({ myOnly = false }) {
       {!myOnly&&user&&<div className="panel filters-panel"><div className="filter-controls"><label>Search name <input value={presetName} maxLength={60} onChange={e=>setPresetName(e.target.value)} placeholder="e.g. Lost keys"/></label><button type="button" className="btn btn-secondary btn-sm" disabled={!presetName.trim()} onClick={saveCurrent}>Save search</button>{presets.length>0&&<><select aria-label="Saved search" value={selectedPreset} onChange={e=>setSelectedPreset(e.target.value)}><option value="">Choose saved search</option>{presets.map(p=><option key={p.name}>{p.name}</option>)}</select><button type="button" className="btn btn-secondary btn-sm" disabled={!selectedPreset} onClick={applyPreset}>Apply search</button><button type="button" className="btn btn-secondary btn-sm" disabled={!selectedPreset} onClick={removePreset}>Remove search</button></>}</div></div>}
       <div className="results-bar">
         <button type="button" className="btn btn-secondary btn-sm" disabled={loading||!!loadError||!items.length} onClick={()=>downloadCsv('findit-reports.csv',['ID','Title','Type','Category','Location','Event date','Status'],items.map(i=>[i.id,i.title,i.type,i.category,i.location,i.eventDate,i.status]))}>Export current results</button>
-        <span>
-          Showing <strong>{items.length}</strong> of <strong>{totalElements}</strong> report{totalElements === 1 ? '' : 's'}
-        </span>
+        {!loading && !loadError && (
+          <span aria-live="polite">
+            {formatSearchResultCount(totalElements)}
+            {!myOnly && totalElements > items.length && (
+              <span className="muted-xs"> ({items.length} on this page)</span>
+            )}
+          </span>
+        )}
         {hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}) && (
           <button type="button" className="btn-link-muted" onClick={resetFilters}>
             Clear filters
