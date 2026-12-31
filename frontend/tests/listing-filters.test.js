@@ -1,4 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {filterPersonalReports,hasFilters} from '../src/lib/listing-filters.js';
+import {filterPersonalReports,hasFilters,formatSearchResultCount} from '../src/lib/listing-filters.js';
 test('filters nullable personal reports without mutating input',()=>{const rows=[{title:'Blue Bag',type:'LOST',description:null},{title:'Bag',type:'FOUND'}];assert.deepEqual(filterPersonalReports(rows,{q:'BLUE',type:'LOST'}),[rows[0]]);assert.equal(rows.length,2);assert.equal(hasFilters({locationFilter:'Library'}),true);assert.equal(hasFilters({q:'  '}),false);});
+test('formats search result counts safely with singular and plural labels',()=>{assert.equal(formatSearchResultCount(0),'Showing 0 reports');assert.equal(formatSearchResultCount(1),'Showing 1 report');assert.equal(formatSearchResultCount(5),'Showing 5 reports');assert.equal(formatSearchResultCount(null),'Showing 0 reports');assert.equal(formatSearchResultCount(undefined),'Showing 0 reports');assert.equal(formatSearchResultCount(''),'Showing 0 reports');assert.equal(formatSearchResultCount(Number.NaN),'Showing 0 reports');assert.equal(formatSearchResultCount(-3),'Showing 0 reports');});

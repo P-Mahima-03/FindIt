@@ -5,3 +5,8 @@ export function filterPersonalReports(rows,{q='',type='',category='',status=''}=
 export function hasFilters({q,type,category,status,locationFilter,dateFrom,dateTo}){
  return Boolean(q?.trim()||type||category||status||locationFilter?.trim()||dateFrom||dateTo);
 }
+export function formatSearchResultCount(count){
+ const value=Number(count);
+ const safe=Number.isFinite(value)&&value>0?Math.trunc(value):0;
+ return `Showing ${safe} ${safe===1?'report':'reports'}`;
+}
